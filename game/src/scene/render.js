@@ -1,0 +1,737 @@
+// render.js — draws the room in layers: wall, props, lamp light, hotspot highlights,
+// banner, message, inventory bar, then any overlay panel. One frame, 1280x720.
+
+import { PALETTE, rr, fillRR, seeded, woodGrain, paperSheet, plaque, text } from './paint.js';
+import { HOTSPOTS, boundsOf } from './hotspots.js';
+import { ITEMS } from '../items/inventory.js';
+import { drawOverlay } from '../ui/overlays.js';
+
+const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
+
+export function flicker(frame) {
+  return 0.93 + 0.045 * Math.sin(frame * 0.11) + 0.025 * Math.sin(frame * 0.043 + 1.7);
+}
+
+export function render(ctx, state) {
+  const shake = state.elapsedMs < state.shakeUntil ? Math.round(Math.sin(state.elapsedMs * 0.09) * 4) : 0;
+  ctx.save();
+  ctx.translate(shake, 0);
+  drawWallAndFloor(ctx);
+  drawWindow(ctx, state);
+  drawWallProps(ctx, state);
+  drawHatchAndChain(ctx, state);
+  drawDesk(ctx, state);
+  drawHornBox(ctx, state);
+  drawDoor(ctx, state);
+  drawPedestal(ctx, state);
+  drawLamp(ctx, state);
+  drawLightMask(ctx, state);
+  drawHighlights(ctx, state);
+  ctx.restore();
+  drawBanner(ctx, state);
+  drawInventoryBar(ctx, state);
+  drawOverlay(ctx, state);
+  drawMessage(ctx, state);
+}
+
+function drawWallAndFloor(ctx) {
+  const wall = ctx.createLinearGradient(0, 56, 0, 470);
+  wall.addColorStop(0, '#3d6b66');
+  wall.addColorStop(0.75, '#2e554f');
+  wall.addColorStop(1, '#24443f');
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 56, 1280, 414);
+  // vertical wall boards
+  for (let x = 0; x < 1280; x += 64) {
+    ctx.fillStyle = `rgba(0,0,0,${0.08 + seeded(x) * 0.08})`;
+    ctx.fillRect(x, 56, 3, 414);
+    ctx.fillStyle = 'rgba(255,230,180,0.05)';
+    ctx.fillRect(x + 3, 56, 2, 414);
+  }
+  // wainscot + skirting
+  woodGrain(ctx, 0, 402, 1280, 68, '#5d3a1e', 41, 3);
+  ctx.fillStyle = '#8a5a2e';
+  ctx.fillRect(0, 396, 1280, 8);
+  // floor boards in shallow perspective
+  const floor = ctx.createLinearGradient(0, 470, 0, 648);
+  floor.addColorStop(0, '#6e4525');
+  floor.addColorStop(1, '#4a2c15');
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, 470, 1280, 178);
+  for (let i = 0; i < 5; i++) {
+    const y = 492 + i * 34;
+    ctx.fillStyle = 'rgba(15,8,3,0.5)';
+    ctx.fillRect(0, y, 1280, 3);
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = i * 96 + seeded(i * 7) * 40;
+    ctx.strokeStyle = 'rgba(20,10,4,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x - 26, 648); ctx.stroke();
+  }
+  // rug under the pedestal
+  ctx.save();
+  ctx.translate(640, 622);
+  ctx.scale(1, 0.24);
+  const rug = ctx.createRadialGradient(0, 0, 30, 0, 0, 300);
+  rug.addColorStop(0, '#8c3b34');
+  rug.addColorStop(0.8, '#6e2b28');
+  rug.addColorStop(1, '#53201f');
+  ctx.fillStyle = rug;
+  ctx.beginPath(); ctx.arc(0, 0, 300, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c9973f'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(0, 0, 272, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  // ceiling beam
+  woodGrain(ctx, 0, 56, 1280, 26, '#4c2f16', 97, 2);
+}
+
+function drawWindow(ctx, state) {
+  const x = 386, y = 88, w = 154, h = 252;
+  fillRR(ctx, x - 10, y - 10, w + 20, h + 20, 70, '#4c2f16', '#2c1a0a', 3);
+  ctx.save();
+  rr(ctx, x, y, w, h, 62);
+  ctx.clip();
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  sky.addColorStop(0, '#1c2f47');
+  sky.addColorStop(0.55, '#2c4a63');
+  sky.addColorStop(1, '#17303c');
+  ctx.fillStyle = sky;
+  ctx.fillRect(x, y, w, h);
+  // moon behind cloud
+  ctx.fillStyle = 'rgba(240,238,214,0.9)';
+  ctx.beginPath(); ctx.arc(x + 112, y + 52, 21, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(28,47,71,0.75)';
+  ctx.beginPath(); ctx.ellipse(x + 96, y + 58, 44, 15, 0, 0, Math.PI * 2); ctx.fill();
+  // sea + whitecaps
+  ctx.fillStyle = '#14323e';
+  ctx.fillRect(x, y + 168, w, h - 168);
+  ctx.strokeStyle = 'rgba(220,240,240,0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    const wy = y + 178 + i * 9;
+    const off = (state.frame * (0.4 + i * 0.05) + i * 37) % 60;
+    ctx.beginPath();
+    for (let wx = x - 60 + off; wx < x + w; wx += 60) {
+      ctx.moveTo(wx, wy);
+      ctx.quadraticCurveTo(wx + 15, wy - 5, wx + 30, wy);
+    }
+    ctx.stroke();
+  }
+  // rocks
+  ctx.fillStyle = '#0e1c24';
+  ctx.beginPath();
+  ctx.moveTo(x, y + h); ctx.lineTo(x + 34, y + 196); ctx.lineTo(x + 70, y + h); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + w, y + h); ctx.lineTo(x + w - 40, y + 206); ctx.lineTo(x + w - 78, y + h); ctx.closePath(); ctx.fill();
+  // rain streaks on the glass, seeded so they crawl deterministically
+  ctx.strokeStyle = 'rgba(200,226,240,0.5)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 42; i++) {
+    const rx = x + seeded(i * 3 + 5) * w;
+    const speed = 1.1 + seeded(i + 40) * 1.6;
+    const ry = y + ((seeded(i + 80) * h + state.frame * speed) % h);
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 15); ctx.stroke();
+  }
+  ctx.restore();
+  // glazing bars
+  ctx.strokeStyle = '#3a2410';
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(x + w / 2, y + 4); ctx.lineTo(x + w / 2, y + h - 4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 4, y + 126); ctx.lineTo(x + w - 4, y + 126); ctx.stroke();
+}
+
+function drawWallProps(ctx, state) {
+  drawTideChart(ctx, 58, 92, 180, 208, false);
+  plaque(ctx, 148, 308, 'TIDE CHART', 16);
+  // barometer
+  const bx = 300, by = 140;
+  ctx.fillStyle = '#5d3a1e';
+  ctx.beginPath(); ctx.arc(bx, by, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PALETTE.paper;
+  ctx.beginPath(); ctx.arc(bx, by, 33, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(bx, by, 33, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+    ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = i % 5 === 0 ? 2.4 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(bx + Math.cos(a) * 26, by + Math.sin(a) * 26);
+    ctx.lineTo(bx + Math.cos(a) * 31, by + Math.sin(a) * 31);
+    ctx.stroke();
+  }
+  const needle = Math.PI * 0.75 + 0.16 * Math.PI * 1.5 + Math.sin(state.frame * 0.02) * 0.02;
+  ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(needle) * 27, by + Math.sin(needle) * 27); ctx.stroke();
+  text(ctx, 'STORM', bx, by + 24, 8.5, PALETTE.ink, 'center', 700);
+  // framed sketch of the lighthouse
+  fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
+  paperSheet(ctx, 270, 216, 82, 88);
+  ctx.strokeStyle = '#3c4a55'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(296, 292); ctx.lineTo(303, 238); ctx.lineTo(319, 238); ctx.lineTo(326, 292); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(300, 262); ctx.lineTo(322, 262); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(302, 276); ctx.lineTo(320, 276); ctx.stroke();
+  fillRR(ctx, 301, 226, 20, 13, 2, '#3c4a55');
+  ctx.beginPath(); ctx.moveTo(299, 226); ctx.lineTo(311, 216); ctx.lineTo(323, 226); ctx.closePath();
+  ctx.fillStyle = '#3c4a55'; ctx.fill();
+  ctx.strokeStyle = 'rgba(60,74,85,0.6)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(278, 296 + i * 0);
+    ctx.quadraticCurveTo(292, 290, 306, 296);
+    ctx.quadraticCurveTo(320, 302, 334, 296);
+    ctx.stroke();
+    break;
+  }
+  // wall clock, stopped near midnight, second hand crawling
+  const cx = 854, cy = 152;
+  ctx.fillStyle = '#4c2f16';
+  ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PALETTE.paper;
+  ctx.beginPath(); ctx.arc(cx, cy, 39, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, 39, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = i % 3 === 0 ? 3 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 31, cy + Math.sin(a) * 31);
+    ctx.lineTo(cx + Math.cos(a) * 36, cy + Math.sin(a) * 36);
+    ctx.stroke();
+  }
+  const mins = 47 + state.elapsedMs / 60000;
+  const hourA = ((11 + mins / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+  const minA = (mins / 60) * Math.PI * 2 - Math.PI / 2;
+  const secA = ((state.elapsedMs / 1000) % 60) / 60 * Math.PI * 2 - Math.PI / 2;
+  ctx.strokeStyle = PALETTE.ink; ctx.lineCap = 'round';
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hourA) * 20, cy + Math.sin(hourA) * 20); ctx.stroke();
+  ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(minA) * 30, cy + Math.sin(minA) * 30); ctx.stroke();
+  ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(secA) * 33, cy + Math.sin(secA) * 33); ctx.stroke();
+  ctx.lineCap = 'butt';
+  // coiled rope on a peg, left of the hatch chain
+  ctx.strokeStyle = '#a8874f'; ctx.lineWidth = 7;
+  for (const r of [30, 21, 12]) { ctx.beginPath(); ctx.arc(706, 288, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.strokeStyle = '#8a6c3a'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(728, 308); ctx.quadraticCurveTo(742, 344, 734, 372); ctx.stroke();
+  // schedule card taped beside the horn box
+  drawScheduleCard(ctx, 820, 300, 104, 140, false);
+}
+
+export function drawTideChart(ctx, x, y, w, h, closeUp) {
+  paperSheet(ctx, x, y, w, h, closeUp ? 0 : -0.012);
+  const pad = w * 0.09;
+  text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 17, PALETTE.ink, 'center', 700);
+  text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 12, '#6b5230', 'center', 400);
+  const rows = [
+    ['Night 1', 'Tide 6', 'Hour 2'], ['Night 2', 'Tide 3', 'Hour 9'],
+    ['Night 3', 'Tide 8', 'Hour 5'], ['Night 4', 'Tide 1', 'Hour 7'],
+    ['Night 5', 'Tide 2', 'Hour 4'], ['Night 6', 'Tide 9', 'Hour 1'],
+  ];
+  const rowH = (h * 0.74) / rows.length;
+  rows.forEach((row, i) => {
+    const ry = y + h * 0.24 + i * rowH;
+    if (i === 3) {
+      ctx.fillStyle = closeUp ? 'rgba(201,151,63,0.30)' : 'rgba(201,151,63,0.16)';
+      ctx.fillRect(x + pad * 0.5, ry - rowH * 0.42, w - pad, rowH * 0.86);
+    }
+    ctx.strokeStyle = 'rgba(107,82,48,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + pad, ry + rowH * 0.44); ctx.lineTo(x + w - pad, ry + rowH * 0.44); ctx.stroke();
+    row.forEach((cell, j) => {
+      text(ctx, cell, x + pad + (j * (w - pad * 2)) / 3 + 2, ry, closeUp ? 21 : 13.5,
+        i === 3 ? '#7a4b12' : '#4a3a22', 'left', i === 3 ? 700 : 400);
+    });
+    if (i === 3) {
+      // the faint pencil tick, low-contrast in the room, plain in close-up
+      ctx.strokeStyle = closeUp ? '#8a6420' : 'rgba(120,90,50,0.55)';
+      ctx.lineWidth = closeUp ? 4 : 2.4;
+      ctx.lineCap = 'round';
+      const tx = x + w - pad - (closeUp ? 34 : 20);
+      ctx.beginPath();
+      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 7), ry + (closeUp ? 11 : 7));
+      ctx.lineTo(tx + (closeUp ? 26 : 16), ry - (closeUp ? 13 : 8));
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+  });
+  // pin
+  ctx.fillStyle = PALETTE.red;
+  ctx.beginPath(); ctx.arc(x + w - (closeUp ? 20 : 13), y + (closeUp ? 18 : 12), closeUp ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+}
+
+export function drawScheduleCard(ctx, x, y, w, h, closeUp) {
+  paperSheet(ctx, x, y, w, h, closeUp ? 0 : 0.02);
+  // tape
+  ctx.fillStyle = 'rgba(226,207,159,0.75)';
+  ctx.fillRect(x + w / 2 - 22, y - 7, 44, 15);
+  text(ctx, 'OLD BELL', x + w / 2, y + h * 0.14, closeUp ? 34 : 19, PALETTE.ink, 'center', 700);
+  text(ctx, 'fog signal', x + w / 2, y + h * 0.26, closeUp ? 20 : 12.5, '#6b5230', 'center');
+  const lines = closeUp
+    ? ['3 long blasts', '9 short blasts', '2 bells']
+    : ['3 long', '9 short', '2 bells'];
+  lines.forEach((line, i) => {
+    text(ctx, line, x + w / 2, y + h * (0.44 + i * 0.19), closeUp ? 30 : 19, '#4a3a22', 'center', 700);
+  });
+}
+
+function drawHatchAndChain(ctx, state) {
+  const open = state.locks.rings.open;
+  // ceiling hatch above the pedestal
+  fillRR(ctx, 632, 78, 226, 38, 4, '#2c1a0a', '#1f1206', 3);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.fillRect(652, 84, 16, 10);
+  ctx.fillRect(822, 84, 16, 10);
+  ctx.save();
+  ctx.translate(640, 97);
+  ctx.rotate(open ? -0.85 : 0);
+  woodGrain(ctx, 0, -13, 210, 26, '#6e4525', 55, 2);
+  ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 3;
+  ctx.strokeRect(0, -13, 210, 26);
+  ctx.restore();
+  if (open) {
+    const beam = ctx.createLinearGradient(745, 82, 745, 430);
+    beam.addColorStop(0, 'rgba(255,240,190,0.85)');
+    beam.addColorStop(1, 'rgba(255,240,190,0.05)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(690, 84); ctx.lineTo(800, 84); ctx.lineTo(880, 440); ctx.lineTo(610, 440);
+    ctx.closePath(); ctx.fill();
+  }
+  text(ctx, 'LANTERN HATCH', 688, 128, 14, '#e8d9ae', 'center', 700);
+  // pull chain down to the pedestal
+  ctx.strokeStyle = '#9aa3ab';
+  ctx.lineWidth = 3;
+  for (let y = 112; y < 424; y += 13) {
+    ctx.beginPath();
+    ctx.ellipse(770, y, 4.5, 7, (y / 13) % 2 ? 0.5 : -0.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // handle
+  ctx.strokeStyle = PALETTE.brass;
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(770, 440, 15, 0, Math.PI * 2); ctx.stroke();
+  plaque(ctx, 716, 326, 'PULL', 14);
+}
+
+function drawDesk(ctx, state) {
+  // body + top
+  woodGrain(ctx, 36, 404, 348, 236, '#6b4122', 21, 5);
+  ctx.strokeStyle = '#38220e'; ctx.lineWidth = 3;
+  ctx.strokeRect(36, 404, 348, 236);
+  woodGrain(ctx, 24, 386, 372, 26, '#85562c', 23, 2);
+  ctx.strokeRect(24, 386, 372, 26);
+  // side cupboard door
+  fillRR(ctx, 330, 462, 42, 128, 4, '#5d3a1e', '#38220e', 2.5);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath(); ctx.arc(340, 526, 5, 0, Math.PI * 2); ctx.fill();
+  // open logbook on the desk
+  ctx.save();
+  ctx.translate(207, 372);
+  ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  fillRR(ctx, -92, -30, 184, 58, 6, '#7a2e28', '#4c1a16', 2.5);
+  ctx.shadowColor = 'transparent';
+  fillRR(ctx, -86, -26, 82, 50, 4, PALETTE.paper);
+  fillRR(ctx, 4, -26, 82, 50, 4, PALETTE.paper);
+  ctx.strokeStyle = 'rgba(74,58,34,0.65)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(-76, -14 + i * 11); ctx.lineTo(-14 - seeded(i) * 18, -14 + i * 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, -14 + i * 11); ctx.lineTo(76 - seeded(i + 9) * 22, -14 + i * 11); ctx.stroke();
+  }
+  ctx.restore();
+  // ink pot + quill, mug
+  fillRR(ctx, 316, 362, 26, 24, 4, '#22303c', '#10181f', 2);
+  ctx.strokeStyle = '#e8e2d0'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(329, 364); ctx.quadraticCurveTo(342, 346, 354, 342); ctx.stroke();
+  // drawer front; slides out when Lock 1 opens
+  const swing = state.swing.drawer || 0;
+  const dx = 64 + swing * 26;
+  const dy = 462 + swing * 10;
+  if (state.locks.drawer.open) {
+    fillRR(ctx, 64, 462, 252, 128, 5, '#2c1a0a');
+    // contents glow: key + note silhouettes until taken
+    if (!state.opened.drawer) {
+      drawItemIcon(ctx, 'cabinetKey', 140, 516, 1.5);
+      drawItemIcon(ctx, 'tornNote', 238, 516, 1.4);
+    }
+  }
+  fillRR(ctx, dx, dy, 252, 128, 5, '#7a4b26', '#38220e', 3);
+  fillRR(ctx, dx + 14, dy + 14, 224, 100, 4, null, 'rgba(56,34,14,0.8)', 3);
+  woodGrain(ctx, dx + 16, dy + 16, 220, 96, 'rgba(0,0,0,0)', 31, 3);
+  // handle + padlock with three digit wheels
+  ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(dx + 126, dy + 34, 20, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  drawPadlock(ctx, dx + 126, dy + 78, state.locks.drawer);
+  plaque(ctx, 190, 420, state.locks.drawer.open ? 'LOCK 1 · OPEN' : 'LOCK 1 · DRAWER DIAL', 16);
+}
+
+export function drawPadlock(ctx, cx, cy, lock, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = '#7d868e'; ctx.lineWidth = 9;
+  ctx.beginPath();
+  if (lock.open) ctx.arc(-14, -34, 24, Math.PI * 0.95, Math.PI * 2.15);
+  else ctx.arc(0, -30, 24, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  const grad = ctx.createLinearGradient(0, -32, 0, 38);
+  grad.addColorStop(0, '#e3b65c'); grad.addColorStop(1, '#9a7226');
+  fillRR(ctx, -42, -32, 84, 70, 10, grad, '#5e4212', 3);
+  lock.digits.forEach((d, i) => {
+    const wx = -26 + i * 26;
+    fillRR(ctx, wx - 11, -14, 22, 34, 4, '#2a1d12', '#5e4212', 2);
+    text(ctx, String(d), wx, 4, 24, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
+  });
+  ctx.restore();
+}
+
+function drawHornBox(ctx, state) {
+  const lock = state.locks.hornBox;
+  // fog-horn cone on top
+  const cone = ctx.createLinearGradient(936, 0, 1136, 0);
+  cone.addColorStop(0, '#8a6420'); cone.addColorStop(0.5, '#e3b65c'); cone.addColorStop(1, '#8a6420');
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(1006, 300); ctx.lineTo(946, 168); ctx.quadraticCurveTo(1036, 138, 1126, 168);
+  ctx.lineTo(1066, 300); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#6e4f16';
+  ctx.beginPath(); ctx.ellipse(1036, 166, 90, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3a2a0c';
+  ctx.beginPath(); ctx.ellipse(1036, 166, 74, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,233,168,0.75)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(1036, 166, 90, 17, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  // steel cabinet body
+  const steel = ctx.createLinearGradient(936, 0, 1136, 0);
+  steel.addColorStop(0, '#4d6a6e'); steel.addColorStop(0.5, '#62868a'); steel.addColorStop(1, '#3f5a5e');
+  fillRR(ctx, 936, 300, 200, 340, 8, steel, '#22383b', 3.5);
+  // rivets
+  ctx.fillStyle = '#2c4448';
+  for (const [rx, ry] of [[950, 316], [1122, 316], [950, 624], [1122, 624], [950, 470], [1122, 470]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (lock.open) {
+    // door swung aside: dark interior, signal card inside until taken
+    fillRR(ctx, 952, 356, 168, 220, 6, '#16262a', '#0c171a', 3);
+    if (!state.opened.hornBox) drawItemIcon(ctx, 'signalCard', 1036, 452, 2.1);
+    ctx.save();
+    ctx.translate(952, 356);
+    ctx.transform(0.32, 0.06, 0, 1, 0, 0);
+    fillRR(ctx, -168, 0, 168, 220, 6, '#55787c', '#22383b', 3);
+    ctx.restore();
+  } else if (!lock.coverOpen) {
+    // keypad hidden behind a locked cover plate with a keyhole
+    fillRR(ctx, 972, 372, 128, 176, 8, '#3f5a5e', '#22383b', 3);
+    ctx.strokeStyle = 'rgba(20,36,38,0.7)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) ctx.strokeRect(984, 386 + i * 40, 104, 30);
+    ctx.fillStyle = PALETTE.brass;
+    ctx.beginPath(); ctx.arc(1036, 452, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a1d12';
+    ctx.beginPath(); ctx.arc(1036, 447, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(1032, 447, 8, 15);
+    text(ctx, 'KEY', 1036, 492, 15, '#d8e4e2', 'center', 700);
+  } else {
+    drawKeypad(ctx, 976, 386, 120, 150, lock.entry, 0.62);
+  }
+  // red valve wheel on the cabinet front
+  ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(972, 340, 17, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(972 - Math.cos(a) * 16, 340 - Math.sin(a) * 16);
+    ctx.lineTo(972 + Math.cos(a) * 16, 340 + Math.sin(a) * 16);
+    ctx.stroke();
+  }
+  text(ctx, 'OLD BELL', 1064, 334, 21, '#eef3ec', 'center', 700);
+  plaque(ctx, 1036, 556, lock.open ? 'LOCK 2 · OPEN' : 'LOCK 2 · KEYPAD', 16);
+  // crate + oil can beside the cabinet
+  woodGrain(ctx, 812, 556, 104, 84, '#6b4122', 63, 3);
+  ctx.strokeStyle = '#38220e'; ctx.lineWidth = 3;
+  ctx.strokeRect(812, 556, 104, 84);
+  ctx.beginPath(); ctx.moveTo(812, 556); ctx.lineTo(916, 640); ctx.moveTo(916, 556); ctx.lineTo(812, 640); ctx.stroke();
+  fillRR(ctx, 844, 512, 34, 44, 6, '#7d868e', '#454e55', 2.5);
+  ctx.beginPath(); ctx.moveTo(861, 512); ctx.lineTo(878, 488); ctx.lineTo(886, 494); ctx.lineTo(868, 516); ctx.closePath();
+  ctx.fillStyle = '#7d868e'; ctx.fill();
+}
+
+export function drawKeypad(ctx, x, y, w, h, entry, scale = 1) {
+  fillRR(ctx, x, y, w, h, 8, '#22383b', '#101d1f', 3);
+  const pad = 10 * scale + 4;
+  fillRR(ctx, x + pad, y + pad, w - pad * 2, 34 * scale + 8, 5, '#cfe3c8', '#101d1f', 2);
+  const shown = (entry + '···').slice(0, 3).split('').join(' ');
+  text(ctx, shown, x + w / 2, y + pad + (34 * scale + 8) / 2 + 1, 26 * scale + 6, '#1d3320', 'center', 700, 'Verdana, sans-serif');
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'E'];
+  const kw = (w - pad * 2 - 12) / 3;
+  const kh = (h - pad * 2 - (34 * scale + 8) - 18) / 4;
+  keys.forEach((key, i) => {
+    const kx = x + pad + (i % 3) * (kw + 6);
+    const ky = y + pad + 34 * scale + 14 + Math.floor(i / 3) * (kh + 5);
+    const fill = key === 'E' ? '#2e8b57' : key === 'C' ? '#c8402e' : '#e8e2d0';
+    fillRR(ctx, kx, ky, kw, kh, 5, fill, '#101d1f', 2);
+    text(ctx, key === 'E' ? '↵' : key, kx + kw / 2, ky + kh / 2 + 1, 19 * scale + 5,
+      key === 'E' || key === 'C' ? '#ffffff' : '#2a1d12', 'center', 700, 'Verdana, sans-serif');
+  });
+  return { keys, pad, kw, kh };
+}
+
+function drawDoor(ctx, state) {
+  woodGrain(ctx, 1192, 110, 80, 530, '#5d3a1e', 71, 4, true);
+  ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 3;
+  ctx.strokeRect(1192, 110, 80, 530);
+  fillRR(ctx, 1204, 140, 56, 150, 4, null, 'rgba(28,16,6,0.75)', 3);
+  fillRR(ctx, 1204, 330, 56, 150, 4, null, 'rgba(28,16,6,0.75)', 3);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath(); ctx.arc(1208, 392, 8, 0, Math.PI * 2); ctx.fill();
+  // storm water seeping under the door
+  ctx.fillStyle = 'rgba(90,140,160,0.5)';
+  ctx.beginPath(); ctx.ellipse(1228, 642, 52, 7, 0, 0, Math.PI * 2); ctx.fill();
+  // rusty key on its hook (the red herring), until taken
+  if (!state.opened.rustyKey) {
+    ctx.strokeStyle = '#454e55'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(1168, 330); ctx.quadraticCurveTo(1168, 348, 1158, 350); ctx.stroke();
+    drawItemIcon(ctx, 'rustyKey', 1164, 370, 1.45);
+  }
+}
+
+function drawPedestal(ctx, state) {
+  // stone-and-brass pedestal, foreground centre
+  const stone = ctx.createLinearGradient(500, 0, 780, 0);
+  stone.addColorStop(0, '#5c6066'); stone.addColorStop(0.5, '#7c8187'); stone.addColorStop(1, '#4c5054');
+  ctx.fillStyle = stone;
+  ctx.beginPath();
+  ctx.moveTo(548, 640); ctx.lineTo(572, 470); ctx.lineTo(708, 470); ctx.lineTo(732, 640);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#33373b'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,34,38,0.5)'; ctx.lineWidth = 2;
+  for (const y of [516, 562, 606]) {
+    ctx.beginPath(); ctx.moveTo(556 + (640 - y) * 0.12, y); ctx.lineTo(724 - (640 - y) * 0.12, y); ctx.stroke();
+  }
+  // brass collar + the three coloured rings, large enough to read as a thumbnail
+  ctx.fillStyle = '#8a6420';
+  ctx.beginPath(); ctx.ellipse(640, 472, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c9973f';
+  ctx.beginPath(); ctx.ellipse(640, 464, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
+  drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1, false);
+  plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : 'LOCK 3 · HATCH RINGS', 16);
+}
+
+// Three concentric rings (red, white, green); each marker sits on notch 1-4
+// (top, right, bottom, left). Shared by the room and the close-up dial.
+export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
+  // backing plate
+  const plate = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.2, cx, cy, radius * 1.12);
+  plate.addColorStop(0, '#4a3520');
+  plate.addColorStop(1, '#2a1d12');
+  ctx.fillStyle = plate;
+  ctx.beginPath(); ctx.arc(cx, cy, radius * 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, radius * 1.1, 0, Math.PI * 2); ctx.stroke();
+  const radii = [radius * 0.88, radius * 0.63, radius * 0.38];
+  const width = radius * 0.2;
+  radii.forEach((r, i) => {
+    ctx.strokeStyle = RING_COLOURS[i];
+    ctx.lineWidth = width;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r + width / 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r - width / 2, 0, Math.PI * 2); ctx.stroke();
+    // four notch sockets
+    for (let n = 1; n <= 4; n++) {
+      const a = -Math.PI / 2 + (n - 1) * Math.PI / 2;
+      const nx = cx + Math.cos(a) * r;
+      const ny = cy + Math.sin(a) * r;
+      ctx.fillStyle = 'rgba(20,12,6,0.55)';
+      ctx.beginPath(); ctx.arc(nx, ny, width * 0.2, 0, Math.PI * 2); ctx.fill();
+      if (labelled && i === 0) {
+        text(ctx, String(n), cx + Math.cos(a) * (r + width * 0.85), cy + Math.sin(a) * (r + width * 0.85),
+          radius * 0.17, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
+      }
+    }
+    // brass marker on the chosen notch
+    const a = -Math.PI / 2 + (notches[i] - 1) * Math.PI / 2;
+    const mx = cx + Math.cos(a) * r;
+    const my = cy + Math.sin(a) * r;
+    ctx.fillStyle = i === activeRing ? '#ffe9a8' : PALETTE.brass;
+    ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(mx, my, width * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#33230a';
+    ctx.beginPath(); ctx.arc(mx, my, width * 0.16, 0, Math.PI * 2); ctx.fill();
+  });
+  // hub
+  const hub = ctx.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, radius * 0.24);
+  hub.addColorStop(0, '#e3b65c'); hub.addColorStop(1, '#8a6420');
+  ctx.fillStyle = hub;
+  ctx.beginPath(); ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawLamp(ctx, state) {
+  const cx = 590;
+  ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(cx, 82); ctx.lineTo(cx, 118); ctx.stroke();
+  // shade
+  const shade = ctx.createLinearGradient(cx - 46, 0, cx + 46, 0);
+  shade.addColorStop(0, '#1c3a3c'); shade.addColorStop(0.5, '#2e5a5c'); shade.addColorStop(1, '#16302f');
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, 116); ctx.lineTo(cx + 16, 116); ctx.lineTo(cx + 48, 162); ctx.lineTo(cx - 48, 162);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#0f2222'; ctx.lineWidth = 2.5; ctx.stroke();
+  // glass chimney + flame
+  const f = flicker(state.frame);
+  ctx.fillStyle = 'rgba(255,214,140,0.28)';
+  fillRR(ctx, cx - 17, 158, 34, 42, 12, 'rgba(255,214,140,0.28)');
+  const flame = ctx.createRadialGradient(cx, 186, 2, cx, 186, 20 * f);
+  flame.addColorStop(0, '#fff6d8');
+  flame.addColorStop(0.45, '#ffc85e');
+  flame.addColorStop(1, 'rgba(255,140,40,0)');
+  ctx.fillStyle = flame;
+  ctx.beginPath(); ctx.ellipse(cx, 184, 11 * f, 19 * f, Math.sin(state.frame * 0.07) * 0.08, 0, Math.PI * 2); ctx.fill();
+  fillRR(ctx, cx - 22, 198, 44, 14, 5, '#8a6420', '#5e4212', 2);
+}
+
+function drawLightMask(ctx, state) {
+  const f = flicker(state.frame);
+  // warm pool of lamplight; edges fall off but the playfield stays readable
+  const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, 760 * f);
+  glow.addColorStop(0, 'rgba(255,196,96,0.34)');
+  glow.addColorStop(0.45, 'rgba(255,176,80,0.14)');
+  glow.addColorStop(1, 'rgba(10,14,24,0.42)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 56, 1280, 592);
+  const vig = ctx.createRadialGradient(640, 350, 420, 640, 350, 900);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(4,8,14,0.5)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 56, 1280, 592);
+}
+
+function drawHighlights(ctx, state) {
+  if (state.mode !== 'explore') return;
+  const activeId = state.hoverId || (state.focusIndex >= 0 ? HOTSPOTS[state.focusIndex].id : null);
+  if (!activeId) return;
+  const spot = HOTSPOTS.find((h) => h.id === activeId);
+  if (!spot) return;
+  const b = boundsOf(spot);
+  ctx.strokeStyle = 'rgba(255,220,130,0.95)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([9, 6]);
+  rr(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // name tag beside the object, clamped inside the room
+  ctx.font = "700 17px Georgia, serif";
+  const w = ctx.measureText(spot.name).width + 24;
+  const tx = Math.max(8, Math.min(1280 - w - 8, b.x + b.w / 2 - w / 2));
+  const ty = b.y > 150 ? b.y - 42 : b.y + b.h + 10;
+  fillRR(ctx, tx, ty, w, 32, 8, 'rgba(26,18,10,0.92)', PALETTE.brass, 2);
+  text(ctx, spot.name, tx + w / 2, ty + 17, 17, '#f7ecd2', 'center', 700);
+}
+
+function drawBanner(ctx, state) {
+  const grad = ctx.createLinearGradient(0, 0, 0, 56);
+  grad.addColorStop(0, '#24313d');
+  grad.addColorStop(1, '#141d26');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1280, 56);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.fillRect(0, 54, 1280, 2);
+  text(ctx, "THE KEEPER'S NIGHT", 26, 29, 27, '#f7ecd2', 'left', 700);
+  text(ctx, '3 LOCKS · 7 CLUES · 14 HOTSPOTS · 1 ROOM', 392, 30, 17, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
+  const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
+  locks.forEach((open, i) => {
+    const cx = 1092 + i * 56;
+    ctx.fillStyle = open ? PALETTE.green : '#5a4632';
+    ctx.beginPath(); ctx.arc(cx, 28, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, 28, 15, 0, Math.PI * 2); ctx.stroke();
+    text(ctx, open ? '✓' : String(i + 1), cx, 29, 16, '#ffffff', 'center', 700, 'Verdana, sans-serif');
+  });
+  text(ctx, 'LOCKS', 1046, 29, 14, '#cbb98a', 'right', 700);
+}
+
+function drawMessage(ctx, state) {
+  if (!state.message || (state.mode !== 'explore' && state.mode !== 'dial')) return;
+  ctx.font = "italic 600 19px Georgia, serif";
+  const w = Math.min(600, ctx.measureText(state.message).width + 40);
+  const x = state.mode === 'dial' ? 640 - w / 2 : 20;
+  const y = state.mode === 'dial' ? 588 : 602;
+  fillRR(ctx, x, y, w, 36, 10, 'rgba(20,14,8,0.92)', 'rgba(201,151,63,0.85)', 1.8);
+  text(ctx, state.message, x + w / 2, y + 19, 18.5, '#f7ecd2', 'center', 600);
+}
+
+export const SLOT = { x: 196, y: 656, size: 56, gap: 10 };
+
+function drawInventoryBar(ctx, state) {
+  const grad = ctx.createLinearGradient(0, 648, 0, 720);
+  grad.addColorStop(0, '#2c1d10');
+  grad.addColorStop(1, '#1a1108');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 648, 1280, 72);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.fillRect(0, 648, 1280, 2);
+  text(ctx, 'INVENTORY', 26, 676, 17, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
+  text(ctx, 'click item, then target', 26, 700, 13.5, '#b8a888', 'left', 400);
+  for (let i = 0; i < 8; i++) {
+    const x = SLOT.x + i * (SLOT.size + SLOT.gap);
+    const itemId = state.inventory[i];
+    const selected = itemId && itemId === state.selectedItem;
+    fillRR(ctx, x, SLOT.y, SLOT.size, SLOT.size, 9,
+      selected ? '#5a4218' : 'rgba(247,236,210,0.09)',
+      selected ? '#ffd982' : 'rgba(201,151,63,0.55)', selected ? 3 : 1.8);
+    text(ctx, String(i + 1), x + 11, SLOT.y + 12, 12, 'rgba(232,217,174,0.75)', 'center', 700, 'Verdana, sans-serif');
+    if (itemId) drawItemIcon(ctx, itemId, x + SLOT.size / 2, SLOT.y + SLOT.size / 2 + 2, 1);
+  }
+  // selected item name / hint button on the right
+  if (state.selectedItem) {
+    text(ctx, ITEMS[state.selectedItem].name, 1052, 676, 18, '#ffd982', 'center', 700);
+    text(ctx, ITEMS[state.selectedItem].blurb, 1052, 700, 13.5, '#b8a888', 'center');
+  }
+  fillRR(ctx, 1176, 662, 80, 44, 9, '#2e5a5c', PALETTE.brass, 2);
+  text(ctx, 'HINT', 1216, 685, 17, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
+}
+
+export function drawItemIcon(ctx, itemId, cx, cy, s = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  if (itemId === 'cabinetKey' || itemId === 'rustyKey') {
+    const metal = itemId === 'cabinetKey' ? PALETTE.brass : '#8a5a3a';
+    ctx.strokeStyle = metal;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(-11, -8, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(17, 15); ctx.stroke();
+    ctx.lineWidth = 4.4;
+    ctx.beginPath(); ctx.moveTo(10, 9); ctx.lineTo(17, 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15, 14); ctx.lineTo(22, 9); ctx.stroke();
+    if (itemId === 'rustyKey') {
+      ctx.fillStyle = 'rgba(160,80,40,0.8)';
+      for (const [px, py] of [[-14, -12], [2, 4], [13, 12]]) {
+        ctx.beginPath(); ctx.arc(px, py, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (itemId === 'tornNote') {
+    ctx.rotate(-0.08);
+    paperSheet(ctx, -17, -20, 34, 40);
+    ctx.strokeStyle = 'rgba(74,58,34,0.8)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(-11, -10 + i * 8); ctx.lineTo(11 - seeded(i + 3) * 9, -10 + i * 8); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(107,82,48,0.8)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(6, 20); ctx.lineTo(17, 9); ctx.stroke();
+  } else if (itemId === 'signalCard') {
+    paperSheet(ctx, -20, -15, 40, 30);
+    ctx.fillStyle = PALETTE.red;
+    ctx.fillRect(-15, -10, 19, 6);
+    ctx.fillStyle = '#8a7a52';
+    ctx.beginPath(); ctx.arc(-10, 2, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PALETTE.green;
+    ctx.fillRect(-15, 8, 26, 6);
+  }
+  ctx.restore();
+}

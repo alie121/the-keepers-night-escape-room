@@ -1,0 +1,67 @@
+# The Keeper's Night
+
+A one-room lighthouse escape room: **3 locks · 7 clues · 14 hotspots · 1 room**.
+The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
+is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
+keypad, and a coloured ring dial — set the hatch rings from the signal card, and pull
+the chain so the keeper's last signal can go out.
+
+Everything is visible in one 1280×720 frame. No scrolling, no downloads, no network:
+plain canvas and synthesised Web Audio (rain, wind, dial detents, Old Bell).
+
+## How to play
+
+Serve the `game/` folder with any static file server and open `index.html` in desktop
+Chrome, for example:
+
+```sh
+python3 -m http.server --directory game 8000
+# then open http://localhost:8000/
+```
+
+- **Mouse:** click objects to examine them. Click an inventory item, then click a
+  target to use it. Click readable items (note, signal card) to read them.
+- **Keyboard:** `Tab` moves focus between hotspots, `Enter` interacts, `1`–`8`
+  select inventory slots, `Esc` closes panels, `H` asks for a hint.
+- **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
+  tries); type digits on the keypad (`Enter` submits, `C` clears); ←/→ choose a
+  ring, ↑ turns it, `Enter` pulls the chain.
+- Stuck? After 90 s without progress the game offers a nudge, after 180 s it names
+  the object. Wrong codes only buzz — they never punish you.
+
+The full clue chain, codes and puzzle graph are in [design/clues.md](design/clues.md)
+(spoilers). `game/src/puzzles/clueGraph.js` proves at startup that the win state is
+reachable from the start state.
+
+## Layout
+
+```
+game/index.html            the page (one canvas, one module script)
+game/src/main.js           wiring, fixed-step loop, interaction logic
+game/src/core/             state object + mode state machine
+game/src/scene/            hotspot data, room renderer, paint helpers
+game/src/puzzles/          the three locks + clue graph reachability
+game/src/items/            8-slot inventory, select-then-use
+game/src/hints/            90 s / 180 s idle hint system
+game/src/audio/            Web Audio synthesis (no audio files)
+game/src/ui/               input routing + close-up overlay panels
+screenshots/               four renders of the game itself
+design/clues.md            clue chain, codes, red herring, graph
+main.ts                    hand-in program (Node 22, standard library only)
+vendor/makefun-game.ts     kit library, copied unchanged
+```
+
+## Hand-in program
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+This copies `game/` and `screenshots/` into the output directory in sorted order and
+writes `dossier.json` via `buildDossier` from `vendor/makefun-game.ts`. It is
+deterministic: running it twice produces byte-identical output. In the grader,
+`/output` is used when `MAKEFUN_OUTPUT_DIR` is not set.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

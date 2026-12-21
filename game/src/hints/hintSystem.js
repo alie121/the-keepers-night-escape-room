@@ -1,0 +1,65 @@
+// hintSystem.js — idle hints: 90 s without progress earns a nudge, 180 s names the
+// object. Any progress resets the clock, so hints never interrupt a player who is moving.
+
+export const HINT_LEVEL_1_MS = 90_000;
+export const HINT_LEVEL_2_MS = 180_000;
+
+// The next thing the player needs, derived from lock state alone.
+export function nextObjective(state) {
+  if (state.win) return 'done';
+  if (!state.locks.drawer.open) return 'drawer';
+  if (!state.locks.hornBox.coverOpen) return 'hornCover';
+  if (!state.locks.hornBox.open) return 'hornCode';
+  if (!state.locks.rings.open) return 'rings';
+  return 'chain';
+}
+
+const HINTS = {
+  drawer: [
+    'Something on the back wall is out of place.',
+    'Examine the tide chart. One row carries a pencil tick: night, tide, hour.',
+  ],
+  hornCover: [
+    'The drawer held more than paper.',
+    'Select the cabinet key in your inventory, then click the fog-horn box.',
+  ],
+  hornCode: [
+    'Old Bell keeps count, if you know the order to read it in.',
+    'The torn note gives the order; the schedule card beside the horn gives the counts.',
+  ],
+  rings: [
+    'The signal card is a pattern, not a picture.',
+    'Count the flashes on the signal card: long for red, short for white, bells for green.',
+  ],
+  chain: [
+    'The rings are set. The hatch is waiting.',
+    'Pull the chain beside the pedestal.',
+  ],
+  done: ['', ''],
+};
+
+export function createHintTimer() {
+  return { lastProgressMs: 0, shownFor: {} };
+}
+
+// Call on every state change that counts as progress.
+export function noteProgress(timer, nowMs) {
+  timer.lastProgressMs = nowMs;
+  timer.shownFor = {};
+}
+
+// Returns {level, text} when a hint falls due, else null. Pure: unit-tested in Node.
+export function dueHint(timer, state, nowMs) {
+  const objective = nextObjective(state);
+  if (objective === 'done') return null;
+  const idle = nowMs - timer.lastProgressMs;
+  const level = idle >= HINT_LEVEL_2_MS ? 2 : idle >= HINT_LEVEL_1_MS ? 1 : 0;
+  if (level === 0 || timer.shownFor[objective] >= level) return null;
+  timer.shownFor[objective] = level;
+  return { level, text: HINTS[objective][level - 1] };
+}
+
+// The hint text for the current objective at a given level (Hint button).
+export function hintFor(state, level) {
+  return HINTS[nextObjective(state)][level - 1];
+}

@@ -1,0 +1,42 @@
+// hotspots.js — every interactable object in the room as a data record: id, screen
+// polygon, the lock it belongs to (if any), its actions, and its resting state.
+
+function rect(x, y, w, h) {
+  return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+}
+
+export const HOTSPOTS = [
+  { id: 'tideChart', name: 'Tide chart', polygon: rect(58, 92, 180, 208), actions: ['examine'], state: 'closed' },
+  { id: 'barometer', name: 'Barometer', polygon: rect(262, 96, 76, 96), actions: ['examine'], state: 'closed' },
+  { id: 'sketch', name: 'Framed sketch', polygon: rect(262, 208, 98, 104), actions: ['examine'], state: 'closed' },
+  { id: 'window', name: 'Storm window', polygon: rect(386, 88, 154, 252), actions: ['examine'], state: 'closed' },
+  { id: 'lamp', name: 'Oil lamp', polygon: rect(548, 64, 84, 128), actions: ['examine'], state: 'open' },
+  { id: 'chain', name: 'Hatch chain', polygon: rect(748, 92, 44, 330), lockId: 'rings', actions: ['use'], state: 'locked' },
+  { id: 'clock', name: 'Wall clock', polygon: rect(812, 104, 84, 104), actions: ['examine'], state: 'closed' },
+  { id: 'scheduleCard', name: 'Schedule card', polygon: rect(820, 300, 104, 140), actions: ['examine'], state: 'closed' },
+  { id: 'hornBox', name: 'Fog-horn box', polygon: rect(936, 150, 200, 490), lockId: 'hornBox', actions: ['examine', 'use', 'open'], state: 'locked' },
+  { id: 'rustyKey', name: 'Rusty key', polygon: rect(1148, 330, 40, 64), actions: ['take'], state: 'closed' },
+  { id: 'door', name: 'Jammed door', polygon: rect(1192, 110, 80, 530), actions: ['examine'], state: 'locked' },
+  { id: 'logbook', name: 'Logbook', polygon: rect(118, 348, 178, 62), actions: ['examine'], state: 'open' },
+  { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
+  { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },
+];
+
+export function hotspotById(id) {
+  return HOTSPOTS.find((h) => h.id === id) || null;
+}
+
+export function boundsOf(hotspot) {
+  const xs = hotspot.polygon.map((p) => p[0]);
+  const ys = hotspot.polygon.map((p) => p[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
+// Screen-space hit test; later records win, so small objects sit on top of big ones.
+export function hotspotAt(x, y) {
+  for (let i = HOTSPOTS.length - 1; i >= 0; i--) {
+    const b = boundsOf(HOTSPOTS[i]);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return HOTSPOTS[i];
+  }
+  return null;
+}

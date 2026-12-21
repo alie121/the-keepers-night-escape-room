@@ -1,0 +1,407 @@
+// main.js — wires state, scene, puzzles, hints, audio and input together.
+// Fixed-step logic at 60 Hz, render on every animation frame, letterboxed canvas.
+// Clue chain: tide chart -> drawer dial 4-1-7 -> key + note -> keypad 3-9-2 ->
+// signal card -> ring notches 3-1-4 -> pull the chain -> the signal goes out.
+
+import { createState, say, ROOM_WIDTH, ROOM_HEIGHT } from './core/state.js';
+import { setMode, closeOverlay } from './core/stateMachine.js';
+import { HOTSPOTS, hotspotAt } from './scene/hotspots.js';
+import { render, SLOT } from './scene/render.js';
+import { overlayButtons, ringAt } from './ui/overlays.js';
+import { attachInput, fitCanvas } from './ui/input.js';
+import { turnDialWheel, tryDrawer, pressKeypad, turnRing, tryChainPull } from './puzzles/locks.js';
+import { assertChainSolvable } from './puzzles/clueGraph.js';
+import { ITEMS, takeItem, useItemOn } from './items/inventory.js';
+import { createHintTimer, noteProgress, dueHint, hintFor } from './hints/hintSystem.js';
+import { ensureAudio, sfx } from './audio/sfx.js';
+
+assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
+
+const canvas = document.getElementById('room-canvas');
+const ctx = canvas.getContext('2d');
+const state = createState();
+const hintTimer = createHintTimer();
+let wheelFocus = 0;
+let ringFocus = 0;
+
+function progress() {
+  noteProgress(hintTimer, state.elapsedMs);
+}
+
+function markSeen(clueId) {
+  if (!state.seen[clueId]) {
+    state.seen[clueId] = true;
+    progress();
+  }
+}
+
+function inspect(overlayId, clueId = null) {
+  if (clueId) markSeen(clueId);
+  setMode(state, 'inspect', overlayId);
+  sfx.paper();
+}
+
+function wrongTry(message) {
+  state.shakeUntil = state.elapsedMs + 320;
+  say(state, message);
+  sfx.wrong();
+}
+
+function winGame() {
+  state.win = true;
+  setMode(state, 'win', null);
+  say(state, 'The Halden Light turns again.');
+  sfx.chain();
+  setTimeout(() => sfx.bell(), 350);
+  setTimeout(() => sfx.win(), 700);
+}
+
+function pullChain() {
+  if (tryChainPull(state)) {
+    progress();
+    winGame();
+  } else {
+    wrongTry('The chain rattles. The rings are not set right.');
+  }
+}
+
+// --- exploring the room -----------------------------------------------------
+
+function interact(spot) {
+  if (!spot) return;
+  // an armed inventory item is used on the target first
+  if (state.selectedItem) {
+    const outcome = useItemOn(state, state.selectedItem, spot.id);
+    if (outcome === 'unlock-horn-cover' && !state.locks.hornBox.coverOpen) {
+      state.locks.hornBox.coverOpen = true;
+      state.selectedItem = null;
+      progress();
+      say(state, 'The cabinet key turns. A keypad waits beneath.');
+      sfx.unlock();
+      setMode(state, 'dial', 'hornBox');
+      return;
+    }
+    if (outcome === 'fits-nothing') {
+      say(state, 'The rusty key fits nothing here. It never did.');
+      sfx.click();
+      return;
+    }
+    if (ITEMS[state.selectedItem].kind === 'readable') {
+      inspect(state.selectedItem, state.selectedItem);
+      state.selectedItem = null;
+      return;
+    }
+    say(state, `The ${ITEMS[state.selectedItem].name.toLowerCase()} does nothing here.`);
+    sfx.click();
+    return;
+  }
+
+  switch (spot.id) {
+    case 'tideChart': inspect('tideChart', 'tideChart'); break;
+    case 'scheduleCard': inspect('scheduleCard', 'scheduleCard'); break;
+    case 'logbook': inspect('logbook', 'logbook'); break;
+    case 'barometer': inspect('barometer'); break;
+    case 'sketch': inspect('sketch'); break;
+    case 'window': inspect('window'); break;
+    case 'lamp': inspect('lamp'); break;
+    case 'clock': inspect('clock'); break;
+    case 'door': inspect('door'); break;
+    case 'drawer':
+      if (state.locks.drawer.open) inspect('drawerOpen');
+      else { setMode(state, 'dial', 'drawer'); sfx.click(); }
+      break;
+    case 'hornBox':
+      if (state.locks.hornBox.open) inspect('hornOpen');
+      else if (!state.locks.hornBox.coverOpen) {
+        say(state, 'A locked cover hides the keypad. It wants a key.');
+        sfx.click();
+      } else { setMode(state, 'dial', 'hornBox'); sfx.click(); }
+      break;
+    case 'rings':
+      setMode(state, 'dial', 'rings');
+      sfx.ringTurn();
+      break;
+    case 'chain':
+      sfx.chain();
+      pullChain();
+      break;
+    case 'rustyKey':
+      if (!state.opened.rustyKey && takeItem(state, 'rustyKey')) {
+        state.opened.rustyKey = true;
+        progress();
+        say(state, 'Taken: a rusty key. Heavy, pitted, oddly warm.');
+        sfx.pickup();
+      }
+      break;
+    default:
+      sfx.click();
+  }
+}
+
+function clickInventory(x, y) {
+  if (x >= 1176 && x <= 1256 && y >= 662 && y <= 706) {
+    showHint(2);
+    return true;
+  }
+  for (let i = 0; i < 8; i++) {
+    const sx = SLOT.x + i * (SLOT.size + SLOT.gap);
+    if (x >= sx && x <= sx + SLOT.size && y >= SLOT.y && y <= SLOT.y + SLOT.size) {
+      const itemId = state.inventory[i];
+      if (!itemId) return true;
+      if (ITEMS[itemId].kind === 'readable' && state.mode === 'explore') {
+        inspect(itemId, itemId);
+      } else {
+        state.selectedItem = state.selectedItem === itemId ? null : itemId;
+        say(state, state.selectedItem
+          ? `${ITEMS[itemId].name} in hand. Click where to use it.`
+          : 'Put away.');
+        sfx.click();
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function showHint(level) {
+  const text = hintFor(state, level);
+  if (!text) return;
+  state.hintText = text;
+  state.hintsShown += 1;
+  if (state.mode === 'explore') setMode(state, 'hint', null);
+  sfx.paper();
+}
+
+// --- overlay buttons ---------------------------------------------------------
+
+function overlayAction(buttonId) {
+  if (buttonId === 'close') { closeOverlay(state); sfx.click(); return; }
+  if (buttonId === 'restart') {
+    Object.assign(state, createState());
+    noteProgress(hintTimer, 0);
+    say(state, 'The Halden Light is dark. Re-light the signal.');
+    return;
+  }
+  if (buttonId.startsWith('wheel-up-')) {
+    turnDialWheel(state, Number(buttonId.at(-1)), 1);
+    sfx.dialDetent();
+    return;
+  }
+  if (buttonId.startsWith('wheel-down-')) {
+    turnDialWheel(state, Number(buttonId.at(-1)), -1);
+    sfx.dialDetent();
+    return;
+  }
+  if (buttonId === 'try-drawer') {
+    if (tryDrawer(state)) {
+      takeItem(state, 'cabinetKey');
+      takeItem(state, 'tornNote');
+      state.opened.drawer = true;
+      state.swing.drawer = 0.001;
+      progress();
+      say(state, 'The drawer opens: a cabinet key and a torn note.');
+      sfx.unlock();
+      setTimeout(() => sfx.pickup(), 160);
+      setMode(state, 'inspect', 'drawerOpen');
+    } else {
+      wrongTry('The padlock clicks, but holds. Night, tide, hour.');
+    }
+    return;
+  }
+  if (buttonId.startsWith('key-')) {
+    const result = pressKeypad(state, buttonId.slice(4));
+    if (result === 'open') {
+      takeItem(state, 'signalCard');
+      state.opened.hornBox = true;
+      progress();
+      say(state, 'Old Bell\'s box opens: the signal card inside.');
+      sfx.unlock();
+      setTimeout(() => sfx.bell(), 200);
+      setMode(state, 'inspect', 'hornOpen');
+    } else if (result === 'wrong') {
+      wrongTry('A low buzz. Long, short, bells — count again.');
+    } else {
+      sfx.keypadBeep();
+    }
+    return;
+  }
+  if (buttonId === 'pull-chain') {
+    sfx.chain();
+    pullChain();
+  }
+}
+
+function onPointer(x, y) {
+  ensureAudio();
+  if (y >= 648 && state.mode !== 'win') { clickInventory(x, y); return; }
+  if (state.mode === 'hint') { closeOverlay(state); return; }
+  if (state.mode === 'inspect' || state.mode === 'dial' || state.mode === 'win') {
+    const button = overlayButtons(state).find(
+      (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    if (button) { overlayAction(button.id); return; }
+    if (state.mode === 'dial' && state.overlay === 'rings') {
+      const ring = ringAt(x, y);
+      if (ring >= 0) {
+        ringFocus = ring;
+        turnRing(state, ring);
+        sfx.ringTurn();
+      }
+    }
+    return;
+  }
+  interact(hotspotAt(x, y));
+}
+
+function onHover(x, y) {
+  state.hoverId = state.mode === 'explore' && y < 648
+    ? (hotspotAt(x, y)?.id ?? null)
+    : null;
+  canvas.style.cursor = state.hoverId || y >= 648 ? 'pointer' : 'default';
+}
+
+function onKey(key) {
+  ensureAudio();
+  if (key === 'Escape') {
+    if (state.mode === 'inspect' || state.mode === 'dial' || state.mode === 'hint') closeOverlay(state);
+    state.selectedItem = null;
+    return;
+  }
+  if (state.mode === 'explore') {
+    if (key === 'Tab') {
+      state.focusIndex = (state.focusIndex + 1) % HOTSPOTS.length;
+      sfx.click();
+    } else if (key === 'Enter' && state.focusIndex >= 0) {
+      interact(HOTSPOTS[state.focusIndex]);
+    } else if (/^[1-8]$/.test(key)) {
+      const itemId = state.inventory[Number(key) - 1];
+      if (itemId) {
+        state.selectedItem = state.selectedItem === itemId ? null : itemId;
+        sfx.click();
+      }
+    } else if (key === 'h' || key === 'H') {
+      showHint(2);
+    }
+    return;
+  }
+  if (state.mode === 'dial' && state.overlay === 'drawer') {
+    if (key === 'ArrowLeft') wheelFocus = (wheelFocus + 2) % 3;
+    else if (key === 'ArrowRight') wheelFocus = (wheelFocus + 1) % 3;
+    else if (key === 'ArrowUp') { turnDialWheel(state, wheelFocus, 1); sfx.dialDetent(); }
+    else if (key === 'ArrowDown') { turnDialWheel(state, wheelFocus, -1); sfx.dialDetent(); }
+    else if (key === 'Enter') overlayAction('try-drawer');
+  } else if (state.mode === 'dial' && state.overlay === 'hornBox') {
+    if (/^[0-9]$/.test(key)) overlayAction(`key-${key}`);
+    else if (key === 'Enter') overlayAction('key-E');
+    else if (key === 'Backspace' || key === 'c' || key === 'C') overlayAction('key-C');
+  } else if (state.mode === 'dial' && state.overlay === 'rings') {
+    if (key === 'ArrowLeft') ringFocus = (ringFocus + 2) % 3;
+    else if (key === 'ArrowRight') ringFocus = (ringFocus + 1) % 3;
+    else if (key === 'ArrowUp' || key === ' ') { turnRing(state, ringFocus); sfx.ringTurn(); }
+    else if (key === 'Enter') overlayAction('pull-chain');
+  } else if (state.mode === 'win' && key === 'Enter') {
+    overlayAction('restart');
+  } else if (key === 'Enter' && (state.mode === 'inspect' || state.mode === 'hint')) {
+    closeOverlay(state);
+  }
+}
+
+// --- screenshot staging (deterministic states of the real game) --------------
+
+function stageShot(name) {
+  state.frozen = true;
+  state.frame = 240;
+  state.elapsedMs = 754_000;
+  if (name === 'cover') {
+    say(state, 'The Halden Light is dark. Re-light the signal.');
+  } else if (name === 'tide') {
+    state.seen.tideChart = true;
+    setMode(state, 'inspect', 'tideChart');
+    say(state, 'One row is ticked in pencil: Night 4, Tide 1, Hour 7.');
+  } else if (name === 'keypad') {
+    state.inventory = ['cabinetKey', 'tornNote', 'rustyKey'];
+    state.opened.drawer = true;
+    state.opened.rustyKey = true;
+    state.locks.drawer.open = true;
+    state.locks.drawer.digits = [4, 1, 7];
+    state.swing.drawer = 1;
+    state.locks.hornBox.coverOpen = true;
+    state.locks.hornBox.entry = '39';
+    setMode(state, 'dial', 'hornBox');
+    say(state, 'Long, short, bells: the schedule card keeps count.');
+  } else if (name === 'rings') {
+    state.inventory = ['cabinetKey', 'tornNote', 'signalCard', 'rustyKey'];
+    state.opened.drawer = true;
+    state.opened.hornBox = true;
+    state.opened.rustyKey = true;
+    state.locks.drawer.open = true;
+    state.locks.drawer.digits = [4, 1, 7];
+    state.swing.drawer = 1;
+    state.locks.hornBox.coverOpen = true;
+    state.locks.hornBox.open = true;
+    state.locks.rings.notches = [3, 1, 2];
+    setMode(state, 'dial', 'rings');
+    say(state, 'Red and white are set. The green ring still waits.');
+  } else if (name === 'signal') {
+    state.inventory = ['cabinetKey', 'tornNote', 'signalCard', 'rustyKey'];
+    state.opened.drawer = true;
+    state.opened.hornBox = true;
+    state.opened.rustyKey = true;
+    state.locks.drawer.open = true;
+    state.locks.drawer.digits = [4, 1, 7];
+    state.swing.drawer = 1;
+    state.locks.hornBox.coverOpen = true;
+    state.locks.hornBox.open = true;
+    state.selectedItem = 'signalCard';
+    setMode(state, 'inspect', 'signalCard');
+    say(state, 'Count the flashes: that is each ring\'s notch.');
+  }
+}
+
+// --- fixed-step loop ----------------------------------------------------------
+
+const STEP_MS = 1000 / 60;
+let accumulator = 0;
+let lastTimestamp = null;
+
+function logicStep() {
+  if (state.frozen) return;
+  state.frame += 1;
+  state.elapsedMs += STEP_MS;
+  for (const id of Object.keys(state.swing)) {
+    if (state.swing[id] > 0 && state.swing[id] < 1) {
+      state.swing[id] = Math.min(1, state.swing[id] + STEP_MS / 420);
+    }
+  }
+  if (state.mode === 'explore') {
+    const hint = dueHint(hintTimer, state, state.elapsedMs);
+    if (hint) {
+      state.hintText = hint.text;
+      state.hintsShown += 1;
+      setMode(state, 'hint', null);
+      sfx.paper();
+    }
+  }
+  if (state.frame % 2820 === 1400) sfx.thunder(); // a far-off rumble, ~every 47 s
+}
+
+function frameLoop(timestamp) {
+  if (lastTimestamp === null) lastTimestamp = timestamp;
+  accumulator += Math.min(250, timestamp - lastTimestamp);
+  lastTimestamp = timestamp;
+  while (accumulator >= STEP_MS) {
+    logicStep();
+    accumulator -= STEP_MS;
+  }
+  render(ctx, state);
+  requestAnimationFrame(frameLoop);
+}
+
+fitCanvas(canvas);
+attachInput(canvas, { onPointer, onHover, onKey });
+say(state, 'The Halden Light is dark. Re-light the signal.');
+const shot = new URLSearchParams(window.location.search).get('shot');
+if (shot) stageShot(shot);
+canvas.focus();
+requestAnimationFrame(frameLoop);
+
+export { ROOM_WIDTH, ROOM_HEIGHT };

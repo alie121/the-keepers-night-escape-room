@@ -1,0 +1,40 @@
+// state.js — the single game-state object for The Keeper's Night. Every flag, lock,
+// inventory slot and counter lives here; no module keeps game state anywhere else.
+
+export const ROOM_WIDTH = 1280;
+export const ROOM_HEIGHT = 720;
+export const INVENTORY_SLOTS = 8;
+
+export function createState() {
+  return {
+    mode: 'explore',           // explore | inspect | dial | hint | win
+    overlay: null,             // which inspect panel / lock dial is open, by id
+    startedAt: 0,              // ms timestamp of the first frame (set by main)
+    elapsedMs: 0,              // fixed-step clock, advanced by the logic loop
+    frame: 0,                  // logic frame counter; drives seeded flicker
+    locks: {
+      drawer: { open: false, attempts: 0, digits: [0, 0, 0] },        // Lock 1, rotary dial
+      hornBox: { coverOpen: false, open: false, attempts: 0, entry: '' }, // Lock 2, keypad
+      rings: { open: false, attempts: 0, notches: [2, 3, 2] },        // Lock 3, coloured rings
+    },
+    inventory: [],             // item ids, in pickup order, at most INVENTORY_SLOTS
+    selectedItem: null,        // item id armed for "use on target", or null
+    opened: {},                // hotspot id -> true once its contents were taken
+    seen: {},                  // clue id -> true once examined up close
+    hintsShown: 0,
+    hintText: '',
+    message: 'The Halden Light is dark and the storm has jammed the door. Find a way to signal.',
+    messageUntil: 0,
+    hoverId: null,
+    focusIndex: -1,            // keyboard focus over hotspots, -1 = none
+    shakeUntil: 0,             // wrong-code shake deadline (elapsedMs)
+    swing: {},                 // hotspot id -> 0..1 door/drawer swing progress
+    win: false,
+    frozen: false,             // screenshot staging freezes the clock
+  };
+}
+
+export function say(state, text, holdMs = 5200) {
+  state.message = text;
+  state.messageUntil = state.elapsedMs + holdMs;
+}
