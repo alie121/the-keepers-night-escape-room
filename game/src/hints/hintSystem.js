@@ -1,18 +1,13 @@
 // hintSystem.js — idle hints: 90 s without progress earns a nudge, 180 s names the
 // object. Any progress resets the clock, so hints never interrupt a player who is moving.
 
+import { objectiveStage } from '../systems/objectives.js';
+
 export const HINT_LEVEL_1_MS = 90_000;
 export const HINT_LEVEL_2_MS = 180_000;
 
-// The next thing the player needs, derived from lock state alone.
-export function nextObjective(state) {
-  if (state.win) return 'done';
-  if (!state.locks.drawer.open) return 'drawer';
-  if (!state.locks.hornBox.coverOpen) return 'hornCover';
-  if (!state.locks.hornBox.open) return 'hornCode';
-  if (!state.locks.rings.open) return 'rings';
-  return 'chain';
-}
+// The next thing the player needs; the objective tracker owns the derivation.
+export const nextObjective = objectiveStage;
 
 const HINTS = {
   drawer: [
@@ -31,8 +26,16 @@ const HINTS = {
     'The signal card is a pattern, not a picture.',
     'Count the flashes on the signal card: long for red, short for white, bells for green.',
   ],
+  oilBeacon: [
+    'The rings hold. The pedestal lamp is still dry.',
+    'Take the oil can from the crate, select it, and click the ring pedestal.',
+  ],
+  lightBeacon: [
+    'The pedestal lamp is oiled. It wants a flame.',
+    'Select the matches from the drawer and click the ring pedestal.',
+  ],
   chain: [
-    'The rings are set. The hatch is waiting.',
+    'Rings set, beacon lit. The hatch is waiting.',
     'Pull the chain beside the pedestal.',
   ],
   done: ['', ''],

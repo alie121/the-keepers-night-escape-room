@@ -48,10 +48,12 @@ export function ringsCorrect(state) {
   return state.locks.rings.notches.every((n, i) => n === RING_CODE[i]);
 }
 
+// The chain only wins when the rings are set AND the pedestal lamp has been
+// oiled and lit, in that order. objectives.chainBlocker explains a refusal.
 export function tryChainPull(state) {
   const lock = state.locks.rings;
   lock.attempts += 1;
-  const ok = ringsCorrect(state);
+  const ok = state.locks.hornBox.open && ringsCorrect(state) && state.beacon.oiled && state.beacon.lit;
   if (ok) lock.open = true;
   return ok;
 }

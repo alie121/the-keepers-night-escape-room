@@ -1,6 +1,8 @@
 // sfx.js — every sound is synthesised with Web Audio: oscillator clicks, filtered
 // noise for rain and wind, a low bell for Old Bell. No audio files, no network.
 
+import { hornSchedule } from '../systems/fogHorn.js';
+
 let ctx = null;
 let master = null;
 let rainNodes = null;
@@ -17,9 +19,9 @@ export function ensureAudio() {
   return ctx;
 }
 
-function tone(freq, durMs, type = 'sine', gain = 0.2, slideTo = null) {
+function tone(freq, durMs, type = 'sine', gain = 0.2, slideTo = null, delayMs = 0) {
   if (!ctx) return;
-  const t = ctx.currentTime;
+  const t = ctx.currentTime + delayMs / 1000;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = type;
@@ -94,4 +96,20 @@ export const sfx = {
   chain: () => { for (let i = 0; i < 5; i++) setTimeout(() => noiseBurst(45, 3400, 0.09), i * 85); },
   thunder: () => noiseBurst(1400, 140, 0.22),
   win: () => { [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 700, 'triangle', 0.18), i * 170)); },
+  refill: () => { for (let i = 0; i < 4; i++) setTimeout(() => tone(300 - i * 35, 130, 'sine', 0.12, 180), i * 140); },
+  matchStrike: () => { noiseBurst(220, 4200, 0.16); setTimeout(() => noiseBurst(500, 900, 0.07), 160); },
+  beaconLit: () => { tone(523, 420, 'triangle', 0.16); setTimeout(() => tone(784, 620, 'triangle', 0.16), 180); },
+  gust: () => noiseBurst(2600, 480, 0.13),
+  // Old Bell sounds its own signal: 3 long, 9 short, 2 bells, on the shared schedule.
+  hornSignal: () => {
+    for (const blast of hornSchedule()) {
+      if (blast.kind === 'bell') {
+        tone(196, blast.durMs, 'sine', 0.26, null, blast.atMs);
+        tone(294, blast.durMs * 0.8, 'sine', 0.12, null, blast.atMs);
+      } else {
+        tone(98, blast.durMs, 'sawtooth', 0.13, 92, blast.atMs);
+        tone(147, blast.durMs, 'triangle', 0.16, 140, blast.atMs);
+      }
+    }
+  },
 };

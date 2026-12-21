@@ -8,11 +8,16 @@ export const ITEMS = {
   tornNote: { name: 'Torn note', kind: 'readable', blurb: 'Keeper Ansel\'s handwriting.' },
   signalCard: { name: 'Signal card', kind: 'readable', blurb: 'The Halden Light flash pattern.' },
   rustyKey: { name: 'Rusty key', kind: 'key', blurb: 'Heavy, pitted, and oddly warm.' },
+  matches: { name: 'Matches', kind: 'tool', blurb: 'Ansel\'s storm matches, kept dry.' },
+  oilCan: { name: 'Oil can', kind: 'tool', blurb: 'Lamp oil. Click the lamp or the pedestal.' },
 };
 
 // itemId + hotspotId -> outcome code the caller turns into feedback.
 const USE_TABLE = {
   'cabinetKey:hornBox': 'unlock-horn-cover',
+  'oilCan:lamp': 'refill-lamp',
+  'oilCan:rings': 'oil-beacon',
+  'matches:rings': 'light-beacon',
 };
 
 export function takeItem(state, itemId) {

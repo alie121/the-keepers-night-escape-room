@@ -6,7 +6,11 @@ import { PALETTE, fillRR, paperSheet, plaque, text } from '../scene/paint.js';
 import { drawTideChart, drawScheduleCard, drawKeypad, drawRings, drawItemIcon } from '../scene/render.js';
 import { RING_NAMES } from '../puzzles/locks.js';
 import { clueProgress } from '../puzzles/clueGraph.js';
-import { drawJournal } from './journal.js';
+import { drawJournal, JOURNAL_TABS } from './journal.js';
+import { ringsCorrect } from '../puzzles/locks.js';
+import { hornCooldownLeft, hornSounding } from '../systems/fogHorn.js';
+import { keeperGrade } from '../systems/grade.js';
+import { tideWord } from '../systems/tideStorm.js';
 
 const PANEL = { x: 330, y: 80, w: 620, h: 516 };
 
@@ -22,7 +26,7 @@ export function overlayButtons(state) {
   if (state.mode === 'explore') return [];
   const buttons = [];
   if (state.mode === 'win') {
-    buttons.push({ id: 'restart', x: 520, y: 468, w: 240, h: 56, label: 'PLAY AGAIN' });
+    buttons.push({ id: 'restart', x: 520, y: 496, w: 240, h: 56, label: 'PLAY AGAIN' });
     return buttons;
   }
   const panel = panelRect(state);
@@ -40,6 +44,12 @@ export function overlayButtons(state) {
   }
   if (state.mode === 'dial' && state.overlay === 'rings') {
     buttons.push({ id: 'pull-chain', x: 726, y: 446, w: 196, h: 60, label: 'PULL CHAIN' });
+  }
+  if (state.mode === 'inspect' && state.overlay === 'journal') {
+    buttons.push(...JOURNAL_TABS);
+  }
+  if (state.mode === 'inspect' && state.overlay === 'hornOpen') {
+    buttons.push({ id: 'sound-horn', x: 500, y: 452, w: 280, h: 56, label: 'SOUND OLD BELL' });
   }
   return buttons;
 }
@@ -176,11 +186,11 @@ function drawInspect(ctx, state) {
         'two bells. The card by the horn is true.\u201d',
         '',
         'Night 4 \u2014 \u201cLamp dark. Door jammed by',
-        'the storm. If I cannot reach the lantern',
-        'room, the hatch rings must be set from',
-        'the signal card, and the chain pulled.',
-        'The room remembers everything I was',
-        'too careful to write plainly.\u201d',
+        'the storm. Set the hatch rings from the',
+        'signal card, oil the pedestal lamp from',
+        'the crate can, light it with my matches,',
+        'then pull the chain. In that order, or',
+        'the hatch will not answer.\u201d',
         '\u2014 Ansel Vire, keeper',
       ], 218, 19.5, '#4a3a22');
       break;
@@ -203,11 +213,22 @@ function drawInspect(ctx, state) {
       break;
     case 'window':
       panelTitle(ctx, 'STORM WINDOW', 'Rain, black water, and no light answering.');
-      bodyLines(ctx, ['Somewhere out there a ship is', 'feeling for the rocks in the dark.'], 330, 21);
+      bodyLines(ctx, [
+        'Somewhere out there a ship is',
+        'feeling for the rocks in the dark.',
+        '',
+        `Tide ${Math.round(state.tide)}% (${tideWord(state.tide).toLowerCase()}) and rising.`,
+        state.gustStrength > 0.25 ? 'A gust is worrying the hatch chain.' : 'The gusts come and go; the lamp drinks faster in them.',
+      ], 300, 20);
       break;
     case 'lamp':
       panelTitle(ctx, 'OIL LAMP', 'The only light left in the room.');
-      bodyLines(ctx, ['It burns steady. Ansel kept it trimmed', 'even on the worst nights.'], 330, 21);
+      bodyLines(ctx, [
+        `Oil ${Math.round(state.oil)}%. It burns ${state.oil > 25 ? 'steady' : 'low and guttering'}.`,
+        'Gusts make it drink faster. The can',
+        'on the crate refills it: select the can,',
+        'then click the lamp.',
+      ], 300, 20);
       break;
     case 'clock':
       panelTitle(ctx, 'WALL CLOCK', 'Eleven forty-seven, and crawling.');
@@ -220,17 +241,39 @@ function drawInspect(ctx, state) {
       break;
     case 'door':
       panelTitle(ctx, 'JAMMED DOOR', 'Swollen shut by the storm.');
-      bodyLines(ctx, ['It will not move. The way out', 'is up, through the lantern hatch.'], 330, 21);
+      bodyLines(ctx, [
+        'It will not move. The way out',
+        'is up, through the lantern hatch.',
+        '',
+        `Seawater seeps under it: tide ${Math.round(state.tide)}%.`,
+        state.tide >= 100 ? 'High tide. The grade is capped, but the way up is open.' : 'High tide will not stop you; it only caps the keeper grade.',
+      ], 300, 20);
       break;
     case 'drawerOpen':
-      panelTitle(ctx, 'DESK DRAWER', 'Open. It held a brass key and a torn note.');
-      drawItemIcon(ctx, 'cabinetKey', 560, 352, 2.6);
-      drawItemIcon(ctx, 'tornNote', 716, 352, 2.4);
+      panelTitle(ctx, 'DESK DRAWER', 'Open. A brass key, a torn note, and storm matches.');
+      drawItemIcon(ctx, 'cabinetKey', 500, 340, 2.6);
+      drawItemIcon(ctx, 'tornNote', 640, 340, 2.4);
+      drawItemIcon(ctx, 'matches', 778, 340, 2.6);
+      text(ctx, 'cabinet key', 500, 412, 16, '#cbb98a', 'center', 700);
+      text(ctx, 'torn note', 640, 412, 16, '#cbb98a', 'center', 700);
+      text(ctx, 'matches', 778, 412, 16, '#cbb98a', 'center', 700);
       break;
-    case 'hornOpen':
+    case 'hornOpen': {
       panelTitle(ctx, 'FOG-HORN BOX', 'Open. The signal card was folded inside.');
-      drawItemIcon(ctx, 'signalCard', 640, 356, 3.2);
+      drawItemIcon(ctx, 'signalCard', 640, 316, 3.0);
+      const cooling = hornCooldownLeft(state);
+      const sounding = hornSounding(state);
+      for (const b of overlayButtons(state)) {
+        if (b.id !== 'sound-horn') continue;
+        fillRR(ctx, b.x, b.y, b.w, b.h, 12,
+          sounding || cooling > 0 ? '#5a4632' : PALETTE.green, '#ffd982', 2.5);
+        text(ctx, sounding ? 'OLD BELL SOUNDS…' : cooling > 0
+          ? `OLD BELL RESTS · ${Math.ceil(cooling / 1000)}s` : 'SOUND OLD BELL',
+        b.x + b.w / 2, b.y + b.h / 2 + 1, 20, '#ffffff', 'center', 700, 'Verdana, sans-serif');
+      }
+      text(ctx, '3 long · 9 short · 2 bells — hear the signal back (B).', 640, 432, 16, '#a8936a', 'center');
       break;
+    }
     default:
       panelTitle(ctx, 'EXAMINE', '');
   }
@@ -422,7 +465,22 @@ function drawDial(ctx, state) {
         text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 20, '#ffffff', 'center', 700, 'Verdana, sans-serif');
       }
     }
-    text(ctx, 'Decode the signal card, set the rings, pull.', 640, 536, 16, '#a8936a', 'center');
+    const steps = [
+      ['rings set', ringsCorrect(state)],
+      ['pedestal oiled', state.beacon.oiled],
+      ['beacon lit', state.beacon.lit],
+    ];
+    // final-sequence checklist as one row under the dial: rings, oil, light
+    steps.forEach(([label, done], i) => {
+      const cx = 448 + i * 196;
+      const ry = 528;
+      ctx.fillStyle = done ? PALETTE.green : '#5a4632';
+      ctx.beginPath(); ctx.arc(cx, ry, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, ry, 11, 0, Math.PI * 2); ctx.stroke();
+      text(ctx, done ? '✓' : String(i + 1), cx, ry + 1, 12.5, '#ffffff', 'center', 700, 'Verdana, sans-serif');
+      text(ctx, label, cx + 18, ry, 16.5, done ? '#ffd982' : '#cbb98a', 'left', 700);
+    });
   }
 }
 
@@ -443,19 +501,36 @@ function drawHint(ctx, state) {
 }
 
 function drawWin(ctx, state) {
-  fillRR(ctx, 330, 150, 620, 400, 18, 'rgba(20,26,34,0.94)', PALETTE.brass, 3);
-  text(ctx, 'THE SIGNAL GOES OUT', 640, 216, 38, '#ffd982', 'center', 700);
+  fillRR(ctx, 310, 118, 660, 464, 18, 'rgba(20,26,34,0.95)', PALETTE.brass, 3);
+  text(ctx, 'THE SIGNAL GOES OUT', 640, 172, 38, '#ffd982', 'center', 700);
   bodyLines(ctx, [
-    'The hatch swings wide. Above the office,',
-    'the Halden Light turns once, twice —',
-    'and somewhere in the storm, a ship',
-    'answers with three long blasts.',
-    'You are out. Keeper Ansel would approve.',
-  ], 262, 20.5, '#e8d9ae');
-  const secs = Math.floor(state.elapsedMs / 1000);
-  const attempts = state.locks.drawer.attempts + state.locks.hornBox.attempts + state.locks.rings.attempts;
-  text(ctx, `time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · lock attempts ${attempts} · hints ${state.hintsShown}`,
-    640, 436, 17, '#cbb98a', 'center', 700, 'Verdana, sans-serif');
+    'The hatch swings wide. The Halden Light turns',
+    'once, twice — and a ship answers in the storm.',
+  ], 214, 19.5, '#e8d9ae');
+  const grade = keeperGrade(state);
+  // keeper grade medallion
+  const med = ctx.createRadialGradient(452, 322, 8, 452, 330, 62);
+  med.addColorStop(0, '#ffe9a8');
+  med.addColorStop(1, '#a87c2c');
+  ctx.fillStyle = med;
+  ctx.beginPath(); ctx.arc(452, 330, 58, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(452, 330, 58, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, grade.letter, 452, 322, 56, '#33230a', 'center', 700);
+  text(ctx, 'KEEPER GRADE', 452, 360, 11, '#5e4212', 'center', 700, 'Verdana, sans-serif');
+  text(ctx, `${grade.score} / 100`, 452, 412, 17, '#ffd982', 'center', 700, 'Verdana, sans-serif');
+  grade.rows.forEach((row, i) => {
+    const ry = 272 + i * 34;
+    text(ctx, row.label, 548, ry, 17, '#cbb98a', 'left');
+    text(ctx, row.value, 742, ry, 17, '#f7ecd2', 'right', 700, 'Verdana, sans-serif');
+    fillRR(ctx, 756, ry - 7, 120, 13, 6, 'rgba(247,236,210,0.12)', 'rgba(201,151,63,0.6)', 1.2);
+    const maxes = [30, 25, 15, 15, 15];
+    const w = Math.max(0, Math.min(1, row.points / maxes[i])) * 116;
+    if (w > 2) fillRR(ctx, 758, ry - 5, w, 9, 4, PALETTE.green);
+  });
+  if (grade.tideCapped) {
+    text(ctx, 'High tide capped the grade at B.', 640, 452, 15.5, '#e8a13a', 'center', 700);
+  }
   for (const b of overlayButtons(state)) {
     fillRR(ctx, b.x, b.y, b.w, b.h, 12, PALETTE.green, '#ffd982', 2.5);
     text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 21, '#ffffff', 'center', 700, 'Verdana, sans-serif');

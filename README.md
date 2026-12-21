@@ -1,10 +1,11 @@
 # The Keeper's Night
 
-A one-room lighthouse escape room: **3 locks · 8 clues · 14 hotspots · 1 room**.
+A one-room lighthouse escape room: **3 locks · 8 clues · 15 hotspots · 6 systems · 1 room**.
 The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
 is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
-keypad, and a coloured ring dial — set the hatch rings from the signal card, and pull
-the chain so the keeper's last signal can go out.
+keypad, and a coloured ring dial — set the hatch rings from the signal card, oil the
+pedestal lamp, light it with Ansel's matches, and pull the chain so the keeper's
+last signal can go out.
 
 Everything is visible in one 1280×720 frame. No scrolling, no downloads, no network:
 plain canvas and synthesised Web Audio (rain, wind, dial detents, Old Bell).
@@ -22,15 +23,34 @@ python3 -m http.server --directory game 8000
 - **Mouse:** click objects to examine them. Click an inventory item, then click a
   target to use it. Click readable items (note, signal card) to read them.
 - **Keyboard:** `Tab` moves focus between hotspots, `Enter` interacts, `1`–`8`
-  select inventory slots, `J` opens the clue journal, `Esc` closes panels, `H`
-  asks for a hint.
+  select inventory slots, `J` opens the clue journal, `B` sounds Old Bell once its
+  box is open, `Esc` closes panels, `H` asks for a hint.
 - **Clue journal:** the `JOURNAL` button (or `J`) lists every clue found so far with
-  its text; the banner counts them (`CLUES n/8`) next to the lock pips.
+  its text, and its `DEDUCTION` tab draws the chain as lit nodes and lines; the
+  banner counts clues (`CLUES n/8`) next to the lock pips.
 - **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
   tries); type digits on the keypad (`Enter` submits, `C` clears); ←/→ choose a
   ring, ↑ turns it, `Enter` pulls the chain.
 - Stuck? After 90 s without progress the game offers a nudge, after 180 s it names
   the object. Wrong codes only buzz — they never punish you.
+
+## The six systems
+
+1. **Lamp oil & light** — the `OIL` gauge drains as the lamp burns, faster in gusts;
+   the glow radius, flame and the faint pencil tick follow it. The oil can on the
+   crate refills the lamp (select can, click lamp) and oils the pedestal.
+2. **Tide & storm** — the `TIDE` gauge rises toward high tide; seawater seeps under
+   the door, the barometer needle deepens, and seeded gusts slant the rain, sway
+   the chain and make the lamp drink. High tide never ends the game; it caps the
+   keeper grade at B.
+3. **Fog-horn sounding** — once Lock 2 opens, `SOUND OLD BELL` (or `B`) plays the
+   signal back, 3 long · 9 short · 2 bells, with pulse rings from the cone.
+4. **Objective tracker** — the current goal is always on screen under the banner,
+   teaching the final order: rings, then oil, then light, then the chain.
+5. **Deduction journal** — clue list plus a deduction graph whose nodes light as
+   each step is proven.
+6. **Keeper grade** — the win screen grades the night S/A/B/C from time, lock
+   attempts, hints, tide remaining and oil remaining, with the breakdown.
 
 The full clue chain, codes and puzzle graph are in [design/clues.md](design/clues.md)
 (spoilers). `game/src/puzzles/clueGraph.js` proves at startup that the win state is
@@ -46,6 +66,7 @@ game/src/scene/            hotspot data, room renderer, paint helpers
 game/src/puzzles/          the three locks + clue graph reachability
 game/src/items/            8-slot inventory, select-then-use
 game/src/hints/            90 s / 180 s idle hint system
+game/src/systems/          oil/light, tide/storm, objectives, fog-horn, grade
 game/src/audio/            Web Audio synthesis (no audio files)
 game/src/ui/               input routing, overlay panels, clue journal
 screenshots/               four renders of the game itself

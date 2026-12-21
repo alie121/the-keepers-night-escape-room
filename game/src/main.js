@@ -1,7 +1,8 @@
 // main.js — wires state, scene, puzzles, hints, audio and input together.
 // Fixed-step logic at 60 Hz, render on every animation frame, letterboxed canvas.
-// Clue chain: tide chart -> drawer dial 4-1-7 -> key + note -> keypad 3-9-2 ->
-// signal card -> ring notches 3-1-4 -> pull the chain -> the signal goes out.
+// Clue chain: tide chart -> drawer dial 4-1-7 -> key + note + matches -> keypad
+// 3-9-2 -> signal card -> ring notches 3-1-4 -> oil the pedestal -> light it ->
+// pull the chain -> the signal goes out. Oil, tide and gusts press gently.
 
 import { createState, say, ROOM_WIDTH, ROOM_HEIGHT } from './core/state.js';
 import { setMode, closeOverlay } from './core/stateMachine.js';
@@ -14,6 +15,10 @@ import { assertChainSolvable } from './puzzles/clueGraph.js';
 import { ITEMS, takeItem, useItemOn } from './items/inventory.js';
 import { createHintTimer, noteProgress, dueHint, hintFor } from './hints/hintSystem.js';
 import { ensureAudio, sfx } from './audio/sfx.js';
+import { drainOil, refillOil, OIL_LOW, OIL_CRITICAL } from './systems/oilLamp.js';
+import { riseTide, gustAt } from './systems/tideStorm.js';
+import { chainBlocker } from './systems/objectives.js';
+import { hornCooldownLeft } from './systems/fogHorn.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
@@ -57,12 +62,28 @@ function winGame() {
 }
 
 function pullChain() {
+  const blocker = chainBlocker(state);
   if (tryChainPull(state)) {
     progress();
     winGame();
   } else {
-    wrongTry('The chain rattles. The rings are not set right.');
+    wrongTry(blocker);
   }
+}
+
+// Sound Old Bell's signal back: confirmatory, repeatable, cooldown-guarded.
+function soundHorn() {
+  if (!state.locks.hornBox.open) return;
+  const cooling = hornCooldownLeft(state);
+  if (cooling > 0) {
+    say(state, `Old Bell is resting its lungs. ${Math.ceil(cooling / 1000)} seconds.`);
+    sfx.click();
+    return;
+  }
+  state.hornLastMs = state.elapsedMs;
+  say(state, 'Old Bell sounds: three long, nine short, two bells.');
+  sfx.hornSignal();
+  progress();
 }
 
 // --- exploring the room -----------------------------------------------------
@@ -79,6 +100,53 @@ function interact(spot) {
       say(state, 'The cabinet key turns. A keypad waits beneath.');
       sfx.unlock();
       setMode(state, 'dial', 'hornBox');
+      return;
+    }
+    if (outcome === 'refill-lamp') {
+      const poured = refillOil(state);
+      state.selectedItem = null;
+      state.oilWarned = 0;
+      if (poured > 0) {
+        say(state, `Oil poured. The lamp steadies at ${Math.round(state.oil)}%.`);
+        sfx.refill();
+        progress();
+      } else {
+        say(state, 'The lamp is already full to the brim.');
+        sfx.click();
+      }
+      return;
+    }
+    if (outcome === 'oil-beacon') {
+      state.selectedItem = null;
+      if (state.beacon.lit) {
+        say(state, 'The beacon is already lit. Mind the flame.');
+        sfx.click();
+      } else if (state.beacon.oiled) {
+        say(state, 'The pedestal lamp already glistens with oil.');
+        sfx.click();
+      } else {
+        state.beacon.oiled = true;
+        say(state, 'Oil on the pedestal wick. Now it wants a match.');
+        sfx.refill();
+        progress();
+      }
+      return;
+    }
+    if (outcome === 'light-beacon') {
+      state.selectedItem = null;
+      if (state.beacon.lit) {
+        say(state, 'The beacon already burns. Pull the chain.');
+        sfx.click();
+      } else if (!state.beacon.oiled) {
+        wrongTry('The match flares and dies on a dry wick. Oil first.');
+        sfx.matchStrike();
+      } else {
+        state.beacon.lit = true;
+        say(state, 'The pedestal lamp catches. The beacon is lit.');
+        sfx.matchStrike();
+        setTimeout(() => sfx.beaconLit(), 260);
+        progress();
+      }
       return;
     }
     if (outcome === 'fits-nothing') {
@@ -124,6 +192,14 @@ function interact(spot) {
     case 'chain':
       sfx.chain();
       pullChain();
+      break;
+    case 'oilCan':
+      if (!state.opened.oilCan && takeItem(state, 'oilCan')) {
+        state.opened.oilCan = true;
+        progress();
+        say(state, 'Taken: the oil can. Lamp or pedestal — click where to pour.');
+        sfx.pickup();
+      }
       break;
     case 'rustyKey':
       if (!state.opened.rustyKey && takeItem(state, 'rustyKey')) {
@@ -193,6 +269,12 @@ function showHint(level) {
 
 function overlayAction(buttonId) {
   if (buttonId === 'close') { closeOverlay(state); sfx.click(); return; }
+  if (buttonId === 'journal-clues' || buttonId === 'journal-graph') {
+    state.journalTab = buttonId === 'journal-graph' ? 'graph' : 'clues';
+    sfx.paper();
+    return;
+  }
+  if (buttonId === 'sound-horn') { soundHorn(); return; }
   if (buttonId === 'restart') {
     Object.assign(state, createState());
     noteProgress(hintTimer, 0);
@@ -213,11 +295,12 @@ function overlayAction(buttonId) {
     if (tryDrawer(state)) {
       takeItem(state, 'cabinetKey');
       takeItem(state, 'tornNote');
+      takeItem(state, 'matches');
       markSeen('tornNote');
       state.opened.drawer = true;
       state.swing.drawer = 0.001;
       progress();
-      say(state, 'The drawer opens: a cabinet key and a torn note.');
+      say(state, 'The drawer opens: a cabinet key, a torn note, storm matches.');
       sfx.unlock();
       setTimeout(() => sfx.pickup(), 160);
       setMode(state, 'inspect', 'drawerOpen');
@@ -303,6 +386,8 @@ function onKey(key) {
       }
     } else if (key === 'h' || key === 'H') {
       showHint(2);
+    } else if (key === 'b' || key === 'B') {
+      soundHorn();
     }
     return;
   }
@@ -335,14 +420,20 @@ function stageShot(name) {
   state.frame = 240;
   state.elapsedMs = 754_000;
   if (name === 'cover') {
+    state.oil = 68;
+    state.tide = 15;
     say(state, 'The Halden Light is dark. Re-light the signal.');
   } else if (name === 'tide') {
+    state.oil = 61;
+    state.tide = 22;
     state.seen.tideChart = true;
     setMode(state, 'inspect', 'tideChart');
     say(state, 'One row is ticked in pencil: Night 4, Tide 1, Hour 7.');
   } else if (name === 'keypad') {
+    state.oil = 44;
+    state.tide = 38;
     state.seen = { logbook: true, tideChart: true, sketch: true, tornNote: true, scheduleCard: true };
-    state.inventory = ['cabinetKey', 'tornNote', 'rustyKey'];
+    state.inventory = ['cabinetKey', 'tornNote', 'matches', 'rustyKey'];
     state.opened.drawer = true;
     state.opened.rustyKey = true;
     state.locks.drawer.open = true;
@@ -353,7 +444,11 @@ function stageShot(name) {
     setMode(state, 'dial', 'hornBox');
     say(state, 'Long, short, bells: the schedule card keeps count.');
   } else if (name === 'rings') {
-    state.inventory = ['cabinetKey', 'tornNote', 'signalCard', 'rustyKey'];
+    state.oil = 36;
+    state.tide = 47;
+    state.inventory = ['cabinetKey', 'tornNote', 'matches', 'signalCard', 'oilCan', 'rustyKey'];
+    state.opened.oilCan = true;
+    state.seen = { logbook: true, tideChart: true, tornNote: true, scheduleCard: true, signalCard: true };
     state.opened.drawer = true;
     state.opened.hornBox = true;
     state.opened.rustyKey = true;
@@ -366,11 +461,14 @@ function stageShot(name) {
     setMode(state, 'dial', 'rings');
     say(state, 'Red and white are set. The green ring still waits.');
   } else if (name === 'signal') {
+    state.oil = 31;
+    state.tide = 52;
     state.seen = {
       logbook: true, tideChart: true, sketch: true,
       tornNote: true, scheduleCard: true, signalCard: true,
     };
-    state.inventory = ['cabinetKey', 'tornNote', 'signalCard', 'rustyKey'];
+    state.inventory = ['cabinetKey', 'tornNote', 'matches', 'signalCard', 'oilCan', 'rustyKey'];
+    state.opened.oilCan = true;
     state.opened.drawer = true;
     state.opened.hornBox = true;
     state.opened.rustyKey = true;
@@ -410,6 +508,25 @@ function logicStep() {
     }
   }
   if (state.frame % 2820 === 1400) sfx.thunder(); // a far-off rumble, ~every 47 s
+  if (!state.win) {
+    // interacting pressure systems: seeded gusts, oil drain, rising tide
+    const gust = gustAt(state.elapsedMs);
+    state.gustStrength = gust.strength;
+    if (gust.strength > 0.05 && gust.index !== state.gustIndex) {
+      state.gustIndex = gust.index;
+      sfx.gust();
+      if (state.mode === 'explore') say(state, 'A gust worries the hatch chain. The lamp gutters.');
+    }
+    drainOil(state, STEP_MS, gust.strength);
+    riseTide(state, STEP_MS);
+    if (state.oil <= OIL_CRITICAL && state.oilWarned < 2) {
+      state.oilWarned = 2;
+      say(state, 'The lamp is nearly dry. Refill it from the oil can.');
+    } else if (state.oil <= OIL_LOW && state.oilWarned < 1) {
+      state.oilWarned = 1;
+      say(state, 'The lamp burns low. Faint marks are harder to read.');
+    }
+  }
 }
 
 function frameLoop(timestamp) {

@@ -2,10 +2,10 @@
 // that the win state is reachable from the start state. Runs in the browser and in tests.
 
 export const CLUE_GRAPH = {
-  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock'],
+  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock', 'oilCan'],
   tideChart: ['drawerCode'],              // pencil tick: Night 4 · Tide 1 · Hour 7
   drawerCode: ['drawerOpen'],             // Lock 1, rotary dial 4-1-7
-  drawerOpen: ['cabinetKey', 'tornNote'],
+  drawerOpen: ['cabinetKey', 'tornNote', 'matches'],
   tornNote: ['hornOrder'],                // "long blasts first, then short, then bells"
   scheduleCard: ['hornCounts'],           // "3 long · 9 short · 2 bells"
   hornOrder: ['hornCode'],
@@ -16,7 +16,11 @@ export const CLUE_GRAPH = {
   hornBoxOpen: ['signalCard'],
   signalCard: ['ringOrder'],              // flash counts decode to ring notches
   ringOrder: ['ringsSet'],                // Lock 3, red 3 · white 1 · green 4
+  oilCan: ['beaconOiled'],                // can from the crate oils the pedestal lamp
+  matches: ['beaconLit'],                 // storm matches from the drawer light it
+  beaconOiled: ['beaconLit'],             // a dry wick will not catch: oil first
   ringsSet: ['chainPull'],
+  beaconLit: ['chainPull'],               // rings AND a lit beacon, then the chain
   chainPull: ['win'],
   logbook: [],                            // flavour: names the keeper and the goal
   sketch: [],                             // ring colours, top to bottom: red, white, green
@@ -29,7 +33,7 @@ export const CLUE_GRAPH = {
 // The eight clues the journal records, in the order the room tends to give them up.
 // Each id matches a state.seen flag set when the player examines or picks it up.
 export const CLUES = [
-  { id: 'logbook', title: 'Keeper\'s logbook', text: 'Lamp dark, door jammed — rings from the signal card, then the chain.' },
+  { id: 'logbook', title: 'Keeper\'s logbook', text: 'Rings from the signal card; oil and light the pedestal; then the chain.' },
   { id: 'tideChart', title: 'Tide chart tick', text: 'Night 4 · Tide 1 · Hour 7 — night, tide, hour, in that order.' },
   { id: 'sketch', title: 'Framed sketch', text: 'Three tower bands, top to bottom: red, white, green.' },
   { id: 'barometer', title: 'Barometer', text: 'Needle pinned under STORM, on Ansel\'s pencil line.' },
@@ -46,7 +50,7 @@ export function clueProgress(state) {
 }
 
 // Nodes that need EVERY incoming clue before they unlock (the rest need any one).
-const NEEDS_ALL = new Set(['hornCode', 'hornBoxOpen']);
+const NEEDS_ALL = new Set(['hornCode', 'hornBoxOpen', 'beaconLit', 'chainPull']);
 
 // Breadth-first reachability from `start`, honouring NEEDS_ALL gates.
 export function reachableNodes(graph = CLUE_GRAPH) {

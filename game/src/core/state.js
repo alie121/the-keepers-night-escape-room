@@ -23,6 +23,14 @@ export function createState() {
     seen: {},                  // clue id -> true once examined up close
     hintsShown: 0,
     hintText: '',
+    oil: 68,                   // lamp oil percent; drains, gusts drink faster
+    tide: 15,                  // percent toward high tide; caps the grade at 100
+    gustStrength: 0,           // current seeded gust, 0..1 (set by the logic loop)
+    gustIndex: -1,             // last gust announced, so wind sounds once per gust
+    oilWarned: 0,              // highest low-oil warning already shown (0, 1, 2)
+    beacon: { oiled: false, lit: false }, // pedestal lamp: oil, then matches
+    hornLastMs: 0,             // when Old Bell last began sounding (elapsedMs)
+    journalTab: 'clues',       // journal overlay view: clues | graph
     message: 'The Halden Light is dark and the storm has jammed the door. Find a way to signal.',
     messageUntil: 0,
     hoverId: null,

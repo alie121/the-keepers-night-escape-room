@@ -20,6 +20,7 @@ export const HOTSPOTS = [
   { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
   { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },
+  { id: 'oilCan', name: 'Oil can', polygon: rect(826, 478, 76, 80), actions: ['take', 'use'], state: 'closed' },
 ];
 
 export function hotspotById(id) {
