@@ -17,7 +17,7 @@ export const HOTSPOTS = [
   { id: 'hornBox', name: 'Fog-horn box', polygon: rect(936, 150, 200, 490), lockId: 'hornBox', actions: ['examine', 'use', 'open'], state: 'locked' },
   { id: 'rustyKey', name: 'Rusty key', polygon: rect(1148, 330, 40, 64), actions: ['take'], state: 'closed' },
   { id: 'door', name: 'Jammed door', polygon: rect(1192, 110, 80, 530), actions: ['examine'], state: 'locked' },
-  { id: 'logbook', name: 'Logbook', polygon: rect(118, 348, 178, 62), actions: ['examine'], state: 'open' },
+  { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
   { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },
 ];

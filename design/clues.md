@@ -39,11 +39,22 @@ It never blocks progress; the real key is in the drawer.
 
 ## Flavour clues (no codes)
 
-- **Logbook** — names the keeper, the goal, and where the ring setting comes from.
-- **Barometer** — needle pinned under STORM.
-- **Framed sketch** — the tower's three bands, red/white/green, echo the ring colours.
+- **Logbook** — Ansel's Night 3 and Night 4 entries: names the keeper, the goal,
+  confirms the schedule card, and says where the ring setting comes from.
+- **Barometer** — needle pinned under STORM, on Ansel's pencil line.
+- **Framed sketch** — the tower's three bands, red/white/green, echo the ring
+  colours in the same top-to-bottom order.
 - **Wall clock** — 11:47 and crawling; the tick slows near an opening lock.
 - **Storm window, oil lamp, jammed door** — stakes and the reason the exit is up.
+
+## Clue journal
+
+Eight clues are recorded in the journal (`CLUES` in `clueGraph.js`): logbook, tide
+chart, sketch, barometer, clock, torn note, schedule card, signal card. Examining a
+clue (or picking up the note / signal card) marks it found; the banner shows
+`CLUES n/8`, every overlay panel repeats the count in its bottom strip, and the
+`JOURNAL` button or `J` key lists found clues with their text and the rest as
+"— not yet found —".
 
 ## Puzzle graph
 
@@ -60,7 +71,7 @@ start ──► tideChart ──► drawerCode (4-1-7) ──► drawerOpen ─�
   │                                                                      └─► signalCard ──► ringOrder
   │                                                                             └─► ringsSet (3-1-4)
   │                                                                                    └─► chainPull ──► win
-  ├────► logbook   (flavour)
+  ├────► logbook / sketch / barometer / clock   (flavour clues, journal-recorded)
   └────► rustyKey  (red herring, dead end by design)
 ```
 

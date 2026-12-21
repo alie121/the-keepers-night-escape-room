@@ -6,7 +6,7 @@
 import { createState, say, ROOM_WIDTH, ROOM_HEIGHT } from './core/state.js';
 import { setMode, closeOverlay } from './core/stateMachine.js';
 import { HOTSPOTS, hotspotAt } from './scene/hotspots.js';
-import { render, SLOT } from './scene/render.js';
+import { render, SLOT, JOURNAL_BTN, HINT_BTN } from './scene/render.js';
 import { overlayButtons, ringAt } from './ui/overlays.js';
 import { attachInput, fitCanvas } from './ui/input.js';
 import { turnDialWheel, tryDrawer, pressKeypad, turnRing, tryChainPull } from './puzzles/locks.js';
@@ -100,11 +100,11 @@ function interact(spot) {
     case 'tideChart': inspect('tideChart', 'tideChart'); break;
     case 'scheduleCard': inspect('scheduleCard', 'scheduleCard'); break;
     case 'logbook': inspect('logbook', 'logbook'); break;
-    case 'barometer': inspect('barometer'); break;
-    case 'sketch': inspect('sketch'); break;
+    case 'barometer': inspect('barometer', 'barometer'); break;
+    case 'sketch': inspect('sketch', 'sketch'); break;
     case 'window': inspect('window'); break;
     case 'lamp': inspect('lamp'); break;
-    case 'clock': inspect('clock'); break;
+    case 'clock': inspect('clock', 'clock'); break;
     case 'door': inspect('door'); break;
     case 'drawer':
       if (state.locks.drawer.open) inspect('drawerOpen');
@@ -138,8 +138,25 @@ function interact(spot) {
   }
 }
 
+function toggleJournal() {
+  if (state.mode === 'win') return;
+  if (state.overlay === 'journal') {
+    closeOverlay(state);
+  } else {
+    if (state.mode === 'hint') closeOverlay(state);
+    setMode(state, 'inspect', 'journal');
+  }
+  sfx.paper();
+}
+
 function clickInventory(x, y) {
-  if (x >= 1176 && x <= 1256 && y >= 662 && y <= 706) {
+  if (x >= JOURNAL_BTN.x && x <= JOURNAL_BTN.x + JOURNAL_BTN.w
+    && y >= JOURNAL_BTN.y && y <= JOURNAL_BTN.y + JOURNAL_BTN.h) {
+    toggleJournal();
+    return true;
+  }
+  if (x >= HINT_BTN.x && x <= HINT_BTN.x + HINT_BTN.w
+    && y >= HINT_BTN.y && y <= HINT_BTN.y + HINT_BTN.h) {
     showHint(2);
     return true;
   }
@@ -196,6 +213,7 @@ function overlayAction(buttonId) {
     if (tryDrawer(state)) {
       takeItem(state, 'cabinetKey');
       takeItem(state, 'tornNote');
+      markSeen('tornNote');
       state.opened.drawer = true;
       state.swing.drawer = 0.001;
       progress();
@@ -212,6 +230,7 @@ function overlayAction(buttonId) {
     const result = pressKeypad(state, buttonId.slice(4));
     if (result === 'open') {
       takeItem(state, 'signalCard');
+      markSeen('signalCard');
       state.opened.hornBox = true;
       progress();
       say(state, 'Old Bell\'s box opens: the signal card inside.');
@@ -266,6 +285,10 @@ function onKey(key) {
     state.selectedItem = null;
     return;
   }
+  if (key === 'j' || key === 'J') {
+    toggleJournal();
+    return;
+  }
   if (state.mode === 'explore') {
     if (key === 'Tab') {
       state.focusIndex = (state.focusIndex + 1) % HOTSPOTS.length;
@@ -318,6 +341,7 @@ function stageShot(name) {
     setMode(state, 'inspect', 'tideChart');
     say(state, 'One row is ticked in pencil: Night 4, Tide 1, Hour 7.');
   } else if (name === 'keypad') {
+    state.seen = { logbook: true, tideChart: true, sketch: true, tornNote: true, scheduleCard: true };
     state.inventory = ['cabinetKey', 'tornNote', 'rustyKey'];
     state.opened.drawer = true;
     state.opened.rustyKey = true;
@@ -342,6 +366,10 @@ function stageShot(name) {
     setMode(state, 'dial', 'rings');
     say(state, 'Red and white are set. The green ring still waits.');
   } else if (name === 'signal') {
+    state.seen = {
+      logbook: true, tideChart: true, sketch: true,
+      tornNote: true, scheduleCard: true, signalCard: true,
+    };
     state.inventory = ['cabinetKey', 'tornNote', 'signalCard', 'rustyKey'];
     state.opened.drawer = true;
     state.opened.hornBox = true;

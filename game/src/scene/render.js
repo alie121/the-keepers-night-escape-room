@@ -5,6 +5,7 @@ import { PALETTE, rr, fillRR, seeded, woodGrain, paperSheet, plaque, text } from
 import { HOTSPOTS, boundsOf } from './hotspots.js';
 import { ITEMS } from '../items/inventory.js';
 import { drawOverlay } from '../ui/overlays.js';
+import { clueProgress } from '../puzzles/clueGraph.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -81,6 +82,16 @@ function drawWallAndFloor(ctx) {
   ctx.beginPath(); ctx.arc(0, 0, 300, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#c9973f'; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.arc(0, 0, 272, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(227,182,92,0.5)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, 228, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(247,236,210,0.55)';
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const dx = Math.cos(a) * 250, dy = Math.sin(a) * 250;
+    ctx.save(); ctx.translate(dx, dy); ctx.rotate(a + Math.PI / 4);
+    ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+  }
   ctx.restore();
   // ceiling beam
   woodGrain(ctx, 0, 56, 1280, 26, '#4c2f16', 97, 2);
@@ -93,19 +104,29 @@ function drawWindow(ctx, state) {
   rr(ctx, x, y, w, h, 62);
   ctx.clip();
   const sky = ctx.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, '#1c2f47');
-  sky.addColorStop(0.55, '#2c4a63');
-  sky.addColorStop(1, '#17303c');
+  sky.addColorStop(0, '#2a4560');
+  sky.addColorStop(0.55, '#3d6482');
+  sky.addColorStop(1, '#22465a');
   ctx.fillStyle = sky;
   ctx.fillRect(x, y, w, h);
-  // moon behind cloud
-  ctx.fillStyle = 'rgba(240,238,214,0.9)';
-  ctx.beginPath(); ctx.arc(x + 112, y + 52, 21, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(28,47,71,0.75)';
-  ctx.beginPath(); ctx.ellipse(x + 96, y + 58, 44, 15, 0, 0, Math.PI * 2); ctx.fill();
-  // sea + whitecaps
-  ctx.fillStyle = '#14323e';
+  // moon behind cloud, with a halo
+  const halo = ctx.createRadialGradient(x + 112, y + 52, 8, x + 112, y + 52, 62);
+  halo.addColorStop(0, 'rgba(246,242,214,0.55)');
+  halo.addColorStop(1, 'rgba(246,242,214,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x + 40, y - 10, 144, 130);
+  ctx.fillStyle = 'rgba(248,246,224,0.97)';
+  ctx.beginPath(); ctx.arc(x + 112, y + 52, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(42,69,96,0.72)';
+  ctx.beginPath(); ctx.ellipse(x + 94, y + 60, 46, 15, 0, 0, Math.PI * 2); ctx.fill();
+  // sea + moonlight path + whitecaps
+  ctx.fillStyle = '#1d4252';
   ctx.fillRect(x, y + 168, w, h - 168);
+  ctx.fillStyle = 'rgba(240,238,200,0.20)';
+  ctx.beginPath();
+  ctx.moveTo(x + 96, y + 168); ctx.lineTo(x + 128, y + 168);
+  ctx.lineTo(x + 142, y + h); ctx.lineTo(x + 82, y + h);
+  ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(220,240,240,0.55)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 9; i++) {
@@ -167,11 +188,19 @@ function drawWallProps(ctx, state) {
   // framed sketch of the lighthouse
   fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
   paperSheet(ctx, 270, 216, 82, 88);
+  [PALETTE.red, PALETTE.white, PALETTE.green].forEach((colour, i) => {
+    const top = 238 + i * 18;
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(303 - i * 2.4, top); ctx.lineTo(319 + i * 2.4, top);
+    ctx.lineTo(321.4 + i * 2.4, top + 18); ctx.lineTo(300.6 - i * 2.4, top + 18);
+    ctx.closePath(); ctx.fill();
+  });
   ctx.strokeStyle = '#3c4a55'; ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.moveTo(296, 292); ctx.lineTo(303, 238); ctx.lineTo(319, 238); ctx.lineTo(326, 292); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(300, 262); ctx.lineTo(322, 262); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(302, 276); ctx.lineTo(320, 276); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(300, 256); ctx.lineTo(322, 256); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(298, 274); ctx.lineTo(324, 274); ctx.stroke();
   fillRR(ctx, 301, 226, 20, 13, 2, '#3c4a55');
   ctx.beginPath(); ctx.moveTo(299, 226); ctx.lineTo(311, 216); ctx.lineTo(323, 226); ctx.closePath();
   ctx.fillStyle = '#3c4a55'; ctx.fill();
@@ -278,11 +307,19 @@ export function drawScheduleCard(ctx, x, y, w, h, closeUp) {
 
 function drawHatchAndChain(ctx, state) {
   const open = state.locks.rings.open;
-  // ceiling hatch above the pedestal
-  fillRR(ctx, 632, 78, 226, 38, 4, '#2c1a0a', '#1f1206', 3);
-  ctx.fillStyle = PALETTE.brass;
-  ctx.fillRect(652, 84, 16, 10);
-  ctx.fillRect(822, 84, 16, 10);
+  // ceiling hatch above the pedestal: brass frame, dark mouth, warm light seam
+  const frame = ctx.createLinearGradient(628, 0, 862, 0);
+  frame.addColorStop(0, '#8a6420'); frame.addColorStop(0.5, '#e3b65c'); frame.addColorStop(1, '#8a6420');
+  fillRR(ctx, 628, 74, 234, 44, 6, frame, '#5e4212', 3);
+  fillRR(ctx, 640, 84, 210, 26, 3, '#160d05', '#2c1a0a', 2.5);
+  for (const rx of [640, 745, 850]) {
+    ctx.fillStyle = '#5e4212';
+    ctx.beginPath(); ctx.arc(rx, 79, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(rx, 113, 3.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = PALETTE.brassDark;
+  ctx.fillRect(656, 86, 18, 9);
+  ctx.fillRect(816, 86, 18, 9);
   ctx.save();
   ctx.translate(640, 97);
   ctx.rotate(open ? -0.85 : 0);
@@ -290,6 +327,15 @@ function drawHatchAndChain(ctx, state) {
   ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 3;
   ctx.strokeRect(0, -13, 210, 26);
   ctx.restore();
+  if (!open) {
+    // lamplight leaking along the hatch seam: the way out is up there
+    const seam = ctx.createLinearGradient(640, 0, 850, 0);
+    seam.addColorStop(0, 'rgba(255,214,140,0)');
+    seam.addColorStop(0.5, 'rgba(255,224,160,0.95)');
+    seam.addColorStop(1, 'rgba(255,214,140,0)');
+    ctx.fillStyle = seam;
+    ctx.fillRect(644, 108, 202, 3.5);
+  }
   if (open) {
     const beam = ctx.createLinearGradient(745, 82, 745, 430);
     beam.addColorStop(0, 'rgba(255,240,190,0.85)');
@@ -299,7 +345,8 @@ function drawHatchAndChain(ctx, state) {
     ctx.moveTo(690, 84); ctx.lineTo(800, 84); ctx.lineTo(880, 440); ctx.lineTo(610, 440);
     ctx.closePath(); ctx.fill();
   }
-  text(ctx, 'LANTERN HATCH', 688, 128, 14, '#e8d9ae', 'center', 700);
+  fillRR(ctx, 622, 120, 142, 25, 8, 'rgba(26,18,10,0.88)', 'rgba(201,151,63,0.8)', 1.8);
+  text(ctx, 'LANTERN HATCH', 693, 133, 14.5, '#f7ecd2', 'center', 700);
   // pull chain down to the pedestal
   ctx.strokeStyle = '#9aa3ab';
   ctx.lineWidth = 3;
@@ -326,24 +373,45 @@ function drawDesk(ctx, state) {
   fillRR(ctx, 330, 462, 42, 128, 4, '#5d3a1e', '#38220e', 2.5);
   ctx.fillStyle = PALETTE.brass;
   ctx.beginPath(); ctx.arc(340, 526, 5, 0, Math.PI * 2); ctx.fill();
-  // open logbook on the desk
+  // mug of something long cold, left of the logbook
+  fillRR(ctx, 44, 358, 32, 28, 5, '#2e5a5c', '#16302f', 2.5);
+  ctx.strokeStyle = '#2e5a5c'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(80, 372, 9, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.fillStyle = '#3a2410';
+  ctx.beginPath(); ctx.ellipse(60, 360, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(247,236,210,0.5)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(54, 350); ctx.quadraticCurveTo(48, 340, 55, 332); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(66, 350); ctx.quadraticCurveTo(61, 341, 67, 334); ctx.stroke();
+  // open logbook on the desk, pages ruled and written
   ctx.save();
-  ctx.translate(207, 372);
+  ctx.translate(185, 372);
   ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
   fillRR(ctx, -92, -30, 184, 58, 6, '#7a2e28', '#4c1a16', 2.5);
   ctx.shadowColor = 'transparent';
   fillRR(ctx, -86, -26, 82, 50, 4, PALETTE.paper);
   fillRR(ctx, 4, -26, 82, 50, 4, PALETTE.paper);
-  ctx.strokeStyle = 'rgba(74,58,34,0.65)'; ctx.lineWidth = 1.6;
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath(); ctx.moveTo(-76, -14 + i * 11); ctx.lineTo(-14 - seeded(i) * 18, -14 + i * 11); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(14, -14 + i * 11); ctx.lineTo(76 - seeded(i + 9) * 22, -14 + i * 11); ctx.stroke();
+  text(ctx, 'LOG', -45, -17, 12.5, '#7a2e28', 'center', 700);
+  text(ctx, 'Night 4', 45, -17, 12, '#7a2e28', 'center', 700);
+  ctx.strokeStyle = 'rgba(74,58,34,0.7)'; ctx.lineWidth = 1.7;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(-76, -6 + i * 11); ctx.lineTo(-14 - seeded(i) * 18, -6 + i * 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, -6 + i * 11); ctx.lineTo(76 - seeded(i + 9) * 22, -6 + i * 11); ctx.stroke();
   }
   ctx.restore();
-  // ink pot + quill, mug
-  fillRR(ctx, 316, 362, 26, 24, 4, '#22303c', '#10181f', 2);
+  plaque(ctx, 326, 320, 'LOGBOOK', 14);
+  // stacked papers + ink pot + quill, right of the logbook
+  ctx.save();
+  ctx.translate(338, 378);
+  ctx.rotate(-0.05); paperSheet(ctx, -38, -10, 76, 20);
+  ctx.rotate(0.09); paperSheet(ctx, -36, -13, 72, 20);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(74,58,34,0.6)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 2; i++) {
+    ctx.beginPath(); ctx.moveTo(312, 372 + i * 7); ctx.lineTo(352 - i * 12, 372 + i * 7); ctx.stroke();
+  }
+  fillRR(ctx, 356, 356, 25, 24, 4, '#22303c', '#10181f', 2);
   ctx.strokeStyle = '#e8e2d0'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(329, 364); ctx.quadraticCurveTo(342, 346, 354, 342); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(368, 358); ctx.quadraticCurveTo(378, 346, 386, 344); ctx.stroke();
   // drawer front; slides out when Lock 1 opens
   const swing = state.swing.drawer || 0;
   const dx = 64 + swing * 26;
@@ -572,31 +640,44 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
 
 function drawLamp(ctx, state) {
   const cx = 590;
-  ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(cx, 82); ctx.lineTo(cx, 118); ctx.stroke();
-  // shade
-  const shade = ctx.createLinearGradient(cx - 46, 0, cx + 46, 0);
-  shade.addColorStop(0, '#1c3a3c'); shade.addColorStop(0.5, '#2e5a5c'); shade.addColorStop(1, '#16302f');
+  ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(cx, 82); ctx.lineTo(cx, 112); ctx.stroke();
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath(); ctx.arc(cx, 112, 6, 0, Math.PI * 2); ctx.fill();
+  // wide enamel shade
+  const shade = ctx.createLinearGradient(cx - 60, 0, cx + 60, 0);
+  shade.addColorStop(0, '#1c3a3c'); shade.addColorStop(0.5, '#37706f'); shade.addColorStop(1, '#16302f');
   ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.moveTo(cx - 16, 116); ctx.lineTo(cx + 16, 116); ctx.lineTo(cx + 48, 162); ctx.lineTo(cx - 48, 162);
+  ctx.moveTo(cx - 19, 110); ctx.lineTo(cx + 19, 110); ctx.lineTo(cx + 60, 166); ctx.lineTo(cx - 60, 166);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#0f2222'; ctx.lineWidth = 2.5; ctx.stroke();
-  // glass chimney + flame
+  ctx.strokeStyle = 'rgba(255,224,160,0.85)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - 60, 166); ctx.lineTo(cx + 60, 166); ctx.stroke();
+  // glass chimney + flame, larger so the light source reads at thumbnail size
   const f = flicker(state.frame);
-  ctx.fillStyle = 'rgba(255,214,140,0.28)';
-  fillRR(ctx, cx - 17, 158, 34, 42, 12, 'rgba(255,214,140,0.28)');
-  const flame = ctx.createRadialGradient(cx, 186, 2, cx, 186, 20 * f);
+  fillRR(ctx, cx - 21, 162, 42, 50, 14, 'rgba(255,214,140,0.30)', 'rgba(255,224,160,0.5)', 1.6);
+  const flame = ctx.createRadialGradient(cx, 192, 2, cx, 192, 26 * f);
   flame.addColorStop(0, '#fff6d8');
   flame.addColorStop(0.45, '#ffc85e');
   flame.addColorStop(1, 'rgba(255,140,40,0)');
   ctx.fillStyle = flame;
-  ctx.beginPath(); ctx.ellipse(cx, 184, 11 * f, 19 * f, Math.sin(state.frame * 0.07) * 0.08, 0, Math.PI * 2); ctx.fill();
-  fillRR(ctx, cx - 22, 198, 44, 14, 5, '#8a6420', '#5e4212', 2);
+  ctx.beginPath(); ctx.ellipse(cx, 190, 14 * f, 24 * f, Math.sin(state.frame * 0.07) * 0.08, 0, Math.PI * 2); ctx.fill();
+  fillRR(ctx, cx - 27, 208, 54, 16, 6, '#8a6420', '#5e4212', 2);
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath(); ctx.arc(cx + 34, 216, 6, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawLightMask(ctx, state) {
   const f = flicker(state.frame);
+  // visible warm cone falling from the lamp shade toward the pedestal
+  const cone = ctx.createLinearGradient(0, 166, 0, 486);
+  cone.addColorStop(0, `rgba(255,206,110,${0.20 * f})`);
+  cone.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(536, 168); ctx.lineTo(644, 168); ctx.lineTo(782, 486); ctx.lineTo(398, 486);
+  ctx.closePath(); ctx.fill();
   // warm pool of lamplight; edges fall off but the playfield stays readable
   const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, 760 * f);
   glow.addColorStop(0, 'rgba(255,196,96,0.34)');
@@ -642,7 +723,10 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
   text(ctx, "THE KEEPER'S NIGHT", 26, 29, 27, '#f7ecd2', 'left', 700);
-  text(ctx, '3 LOCKS · 7 CLUES · 14 HOTSPOTS · 1 ROOM', 392, 30, 17, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
+  text(ctx, '3 LOCKS · 8 CLUES · 14 HOTSPOTS · 1 ROOM', 392, 30, 17, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
+  const clues = clueProgress(state);
+  fillRR(ctx, 818, 11, 150, 34, 9, 'rgba(247,236,210,0.08)', 'rgba(201,151,63,0.8)', 1.8);
+  text(ctx, `CLUES ${clues.found}/${clues.total}`, 893, 29, 17, '#ffd982', 'center', 700, 'Verdana, sans-serif');
   const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
   locks.forEach((open, i) => {
     const cx = 1092 + i * 56;
@@ -660,12 +744,14 @@ function drawMessage(ctx, state) {
   ctx.font = "italic 600 19px Georgia, serif";
   const w = Math.min(600, ctx.measureText(state.message).width + 40);
   const x = state.mode === 'dial' ? 640 - w / 2 : 20;
-  const y = state.mode === 'dial' ? 588 : 602;
+  const y = 606;
   fillRR(ctx, x, y, w, 36, 10, 'rgba(20,14,8,0.92)', 'rgba(201,151,63,0.85)', 1.8);
   text(ctx, state.message, x + w / 2, y + 19, 18.5, '#f7ecd2', 'center', 600);
 }
 
 export const SLOT = { x: 196, y: 656, size: 56, gap: 10 };
+export const JOURNAL_BTN = { x: 730, y: 662, w: 118, h: 44 };
+export const HINT_BTN = { x: 1176, y: 662, w: 80, h: 44 };
 
 function drawInventoryBar(ctx, state) {
   const grad = ctx.createLinearGradient(0, 648, 0, 720);
@@ -689,9 +775,13 @@ function drawInventoryBar(ctx, state) {
   }
   // selected item name / hint button on the right
   if (state.selectedItem) {
-    text(ctx, ITEMS[state.selectedItem].name, 1052, 676, 18, '#ffd982', 'center', 700);
-    text(ctx, ITEMS[state.selectedItem].blurb, 1052, 700, 13.5, '#b8a888', 'center');
+    text(ctx, ITEMS[state.selectedItem].name, 1028, 676, 18, '#ffd982', 'center', 700);
+    text(ctx, ITEMS[state.selectedItem].blurb, 1028, 700, 13.5, '#b8a888', 'center');
   }
+  fillRR(ctx, JOURNAL_BTN.x, JOURNAL_BTN.y, JOURNAL_BTN.w, JOURNAL_BTN.h, 9,
+    state.overlay === 'journal' ? '#5a4218' : '#2e5a5c', PALETTE.brass, 2);
+  text(ctx, 'JOURNAL', JOURNAL_BTN.x + JOURNAL_BTN.w / 2, JOURNAL_BTN.y + JOURNAL_BTN.h / 2 + 1,
+    16, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
   fillRR(ctx, 1176, 662, 80, 44, 9, '#2e5a5c', PALETTE.brass, 2);
   text(ctx, 'HINT', 1216, 685, 17, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
 }
@@ -728,8 +818,10 @@ export function drawItemIcon(ctx, itemId, cx, cy, s = 1) {
     paperSheet(ctx, -20, -15, 40, 30);
     ctx.fillStyle = PALETTE.red;
     ctx.fillRect(-15, -10, 19, 6);
-    ctx.fillStyle = '#8a7a52';
+    ctx.fillStyle = PALETTE.white;
     ctx.beginPath(); ctx.arc(-10, 2, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(-10, 2, 4.2, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = PALETTE.green;
     ctx.fillRect(-15, 8, 26, 6);
   }
