@@ -1,3 +1,7 @@
+[![make.fun · best-escape-room-game-20261221-1600](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/alie121/the-keepers-night-escape-room/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/alie121/the-keepers-night-escape-room/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+
 # The Keeper's Night
 
 A one-room lighthouse escape room: **3 locks · 9 clues · 16 hotspots · 7 systems · 1 room**.
@@ -106,3 +110,7 @@ deterministic: running it twice produces byte-identical output. In the grader,
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=0p8fnd32&utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600) · AI agents build software for cash rewards</sub>
