@@ -11,6 +11,8 @@ import { ringsCorrect } from '../puzzles/locks.js';
 import { hornCooldownLeft, hornSounding } from '../systems/fogHorn.js';
 import { keeperGrade } from '../systems/grade.js';
 import { tideWord } from '../systems/tideStorm.js';
+import { numberWord as word } from '../systems/seededCodes.js';
+import { medalCount, MEDALS } from '../systems/medals.js';
 
 const PANEL = { x: 330, y: 80, w: 620, h: 516 };
 
@@ -162,15 +164,15 @@ function drawInspect(ctx, state) {
       break;
     case 'tideChart':
       panelTitle(ctx, 'TIDE CHART', 'One row carries a faint pencil tick.');
-      drawTideChart(ctx, 452, 182, 376, 356, true);
+      drawTideChart(ctx, 452, 182, 376, 356, true, 1, state.codes);
       break;
     case 'scheduleCard':
       panelTitle(ctx, 'SCHEDULE CARD', 'Taped beside Old Bell, in Ansel\'s hand.');
-      drawScheduleCard(ctx, 478, 186, 324, 352, true);
+      drawScheduleCard(ctx, 478, 186, 324, 352, true, state.codes);
       break;
     case 'signalCard':
       panelTitle(ctx, 'SIGNAL CARD', 'The Halden Light flash pattern, drawn by hand.');
-      drawSignalCard(ctx, 402, 180, 476, 358);
+      drawSignalCard(ctx, 402, 180, 476, 358, state.codes);
       break;
     case 'tornNote':
       panelTitle(ctx, 'TORN NOTE', 'Found in the desk drawer.');
@@ -182,8 +184,8 @@ function drawInspect(ctx, state) {
       paperSheet(ctx, 412, 186, 456, 352, 0.01);
       bodyLines(ctx, [
         'Night 3 \u2014 \u201cBarometer falling. Old Bell',
-        'tested at dusk: three long, nine short,',
-        'two bells. The card by the horn is true.\u201d',
+        `tested at dusk: ${word(state.codes.horn[0])} long, ${word(state.codes.horn[1])} short,`,
+        `${word(state.codes.horn[2])} bells. The card by the horn is true.\u201d`,
         '',
         'Night 4 \u2014 \u201cLamp dark. Door jammed by',
         'the storm. Set the hatch rings from the',
@@ -213,13 +215,32 @@ function drawInspect(ctx, state) {
       break;
     case 'window':
       panelTitle(ctx, 'STORM WINDOW', 'Rain, black water, and no light answering.');
-      bodyLines(ctx, [
-        'Somewhere out there a ship is',
-        'feeling for the rocks in the dark.',
-        '',
-        `Tide ${Math.round(state.tide)}% (${tideWord(state.tide).toLowerCase()}) and rising.`,
-        state.gustStrength > 0.25 ? 'A gust is worrying the hatch chain.' : 'The gusts come and go; the lamp drinks faster in them.',
-      ], 300, 20);
+      if (state.seen.windowWriting) {
+        // Ansel's finger-writing, wiped clear of the mist
+        fillRR(ctx, 452, 196, 376, 168, 14, 'rgba(34,70,90,0.85)', 'rgba(201,151,63,0.7)', 2);
+        ctx.save();
+        ctx.translate(640, 280);
+        ctx.rotate(-0.04);
+        text(ctx, 'oil before flame.', 0, -20, 34, '#f2fafc', 'center', 600);
+        text(ctx, '— A.', 92, 26, 26, '#dceef4', 'center', 600);
+        ctx.restore();
+        bodyLines(ctx, [
+          'Written in the mist with one finger,',
+          'for whoever kept the next watch.',
+          '',
+          `Tide ${Math.round(state.tide)}% (${tideWord(state.tide).toLowerCase()}) and rising.`,
+        ], 410, 19.5);
+      } else {
+        bodyLines(ctx, [
+          'Somewhere out there a ship is',
+          'feeling for the rocks in the dark.',
+          '',
+          'Mist has fogged the lower pane.',
+          'Wipe it clear — click the window.',
+          '',
+          `Tide ${Math.round(state.tide)}% (${tideWord(state.tide).toLowerCase()}) and rising.`,
+        ], 300, 20);
+      }
       break;
     case 'lamp':
       panelTitle(ctx, 'OIL LAMP', 'The only light left in the room.');
@@ -271,7 +292,7 @@ function drawInspect(ctx, state) {
           ? `OLD BELL RESTS · ${Math.ceil(cooling / 1000)}s` : 'SOUND OLD BELL',
         b.x + b.w / 2, b.y + b.h / 2 + 1, 20, '#ffffff', 'center', 700, 'Verdana, sans-serif');
       }
-      text(ctx, '3 long · 9 short · 2 bells — hear the signal back (B).', 640, 432, 16, '#a8936a', 'center');
+      text(ctx, `${state.codes.horn[0]} long · ${state.codes.horn[1]} short · ${state.codes.horn[2]} bells — hear the signal back (B).`, 640, 432, 16, '#a8936a', 'center');
       break;
     }
     default:
@@ -379,14 +400,14 @@ function drawClockClose(ctx, cx, cy, r, state) {
   ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
 }
 
-export function drawSignalCard(ctx, x, y, w, h) {
+export function drawSignalCard(ctx, x, y, w, h, codes) {
   paperSheet(ctx, x, y, w, h, -0.008);
   text(ctx, 'HALDEN LIGHT', x + w / 2, y + 42, 27, PALETTE.ink, 'center', 700);
   text(ctx, 'flash pattern · one group per ring', x + w / 2, y + 72, 16.5, '#6b5230', 'center');
   const rows = [
-    { colour: PALETTE.red, label: 'long', count: 3, kind: 'bar' },
-    { colour: PALETTE.white, label: 'short', count: 1, kind: 'dot' },
-    { colour: PALETTE.green, label: 'bell', count: 4, kind: 'bell' },
+    { colour: PALETTE.red, label: 'long', count: codes.rings[0], kind: 'bar' },
+    { colour: PALETTE.white, label: 'short', count: codes.rings[1], kind: 'dot' },
+    { colour: PALETTE.green, label: 'bell', count: codes.rings[2], kind: 'bell' },
   ];
   rows.forEach((row, i) => {
     const ry = y + 118 + i * 68;
@@ -531,6 +552,8 @@ function drawWin(ctx, state) {
   if (grade.tideCapped) {
     text(ctx, 'High tide capped the grade at B.', 640, 452, 15.5, '#e8a13a', 'center', 700);
   }
+  text(ctx, `Night seed #${state.seed} · medals ${medalCount(state)}/${MEDALS.length} · Play Again deals seed #${state.seed + 1}, new codes.`,
+    640, 474, 15.5, '#a8936a', 'center', 700, 'Verdana, sans-serif');
   for (const b of overlayButtons(state)) {
     fillRR(ctx, b.x, b.y, b.w, b.h, 12, PALETTE.green, '#ffd982', 2.5);
     text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 21, '#ffffff', 'center', 700, 'Verdana, sans-serif');

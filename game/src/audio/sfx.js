@@ -100,9 +100,12 @@ export const sfx = {
   matchStrike: () => { noiseBurst(220, 4200, 0.16); setTimeout(() => noiseBurst(500, 900, 0.07), 160); },
   beaconLit: () => { tone(523, 420, 'triangle', 0.16); setTimeout(() => tone(784, 620, 'triangle', 0.16), 180); },
   gust: () => noiseBurst(2600, 480, 0.13),
-  // Old Bell sounds its own signal: 3 long, 9 short, 2 bells, on the shared schedule.
-  hornSignal: () => {
-    for (const blast of hornSchedule()) {
+  wipe: () => noiseBurst(320, 750, 0.1),
+  meow: () => { tone(620, 300, 'triangle', 0.16, 880); setTimeout(() => tone(880, 260, 'triangle', 0.13, 540), 240); },
+  purr: () => { for (let i = 0; i < 7; i++) setTimeout(() => tone(52, 110, 'sawtooth', 0.07, 46), i * 130); },
+  // Old Bell sounds this night's signal on the shared schedule.
+  hornSignal: (codes) => {
+    for (const blast of hornSchedule(codes)) {
       if (blast.kind === 'bell') {
         tone(196, blast.durMs, 'sine', 0.26, null, blast.atMs);
         tone(294, blast.durMs * 0.8, 'sine', 0.12, null, blast.atMs);

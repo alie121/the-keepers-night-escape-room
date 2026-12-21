@@ -1,6 +1,6 @@
 # The Keeper's Night
 
-A one-room lighthouse escape room: **3 locks · 8 clues · 15 hotspots · 6 systems · 1 room**.
+A one-room lighthouse escape room: **3 locks · 9 clues · 16 hotspots · 7 systems · 1 room**.
 The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
 is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
 keypad, and a coloured ring dial — set the hatch rings from the signal card, oil the
@@ -26,15 +26,24 @@ python3 -m http.server --directory game 8000
   select inventory slots, `J` opens the clue journal, `B` sounds Old Bell once its
   box is open, `Esc` closes panels, `H` asks for a hint.
 - **Clue journal:** the `JOURNAL` button (or `J`) lists every clue found so far with
-  its text, and its `DEDUCTION` tab draws the chain as lit nodes and lines; the
-  banner counts clues (`CLUES n/8`) next to the lock pips.
+  its text, its `DEDUCTION` tab draws the chain as lit nodes and lines, and its
+  `MEDALS` tab keeps six keeper honours; the banner counts clues (`CLUES n/9`)
+  next to the lock pips. The journal header names the night seed.
+- **Every night is re-dealt:** codes and the clues that state them come from a night
+  seed (`?seed=` in the URL; seed 417 is Ansel's designed night). Win, press
+  **Play Again**, and the next seed changes the tide-chart tick, the schedule-card
+  counts and the signal-card flashes — read the room again. Medals persist across
+  nights for the session; nothing is stored on disk.
+- **Moth the cat** sits on the rug. She crouches in gusts, startles at Old Bell,
+  watches a dying lamp and sleeps when the night is calm. Click her to say hello.
+  And the storm window is misted over — click it to wipe the condensation clear.
 - **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
   tries); type digits on the keypad (`Enter` submits, `C` clears); ←/→ choose a
   ring, ↑ turns it, `Enter` pulls the chain.
 - Stuck? After 90 s without progress the game offers a nudge, after 180 s it names
   the object. Wrong codes only buzz — they never punish you.
 
-## The six systems
+## The seven systems
 
 1. **Lamp oil & light** — the `OIL` gauge drains as the lamp burns, faster in gusts;
    the glow radius, flame and the faint pencil tick follow it. The oil can on the
@@ -44,13 +53,20 @@ python3 -m http.server --directory game 8000
    the chain and make the lamp drink. High tide never ends the game; it caps the
    keeper grade at B.
 3. **Fog-horn sounding** — once Lock 2 opens, `SOUND OLD BELL` (or `B`) plays the
-   signal back, 3 long · 9 short · 2 bells, with pulse rings from the cone.
+   signal back exactly as this night's schedule card counts it, with pulse rings
+   from the cone (and a startled cat).
 4. **Objective tracker** — the current goal is always on screen under the banner,
    teaching the final order: rings, then oil, then light, then the chain.
 5. **Deduction journal** — clue list plus a deduction graph whose nodes light as
    each step is proven.
-6. **Keeper grade** — the win screen grades the night S/A/B/C from time, lock
-   attempts, hints, tide remaining and oil remaining, with the breakdown.
+6. **Keeper grade & medals** — the win screen grades the night S/A/B/C from time,
+   lock attempts, hints, tide remaining and oil remaining, with the breakdown;
+   six medals (No Hints, Swift Keeper, Full Oil, Tide Beaten, Cat Friend, Second
+   Night) light up in the journal and persist across Play Again nights.
+7. **Seeded nights** — one seed deals all three lock codes and every clue that
+   states them (tide rows, schedule counts, signal flashes, logbook, journal), so
+   a re-dealt night is always solvable from its own room. Degenerate codes (111,
+   123) are never dealt.
 
 The full clue chain, codes and puzzle graph are in [design/clues.md](design/clues.md)
 (spoilers). `game/src/puzzles/clueGraph.js` proves at startup that the win state is
@@ -66,7 +82,8 @@ game/src/scene/            hotspot data, room renderer, paint helpers
 game/src/puzzles/          the three locks + clue graph reachability
 game/src/items/            8-slot inventory, select-then-use
 game/src/hints/            90 s / 180 s idle hint system
-game/src/systems/          oil/light, tide/storm, objectives, fog-horn, grade
+game/src/systems/          oil/light, tide/storm, objectives, fog-horn, grade,
+                           seeded codes, cat, medals
 game/src/audio/            Web Audio synthesis (no audio files)
 game/src/ui/               input routing, overlay panels, clue journal
 screenshots/               four renders of the game itself

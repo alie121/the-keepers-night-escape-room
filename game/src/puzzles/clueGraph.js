@@ -2,20 +2,20 @@
 // that the win state is reachable from the start state. Runs in the browser and in tests.
 
 export const CLUE_GRAPH = {
-  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock', 'oilCan'],
-  tideChart: ['drawerCode'],              // pencil tick: Night 4 · Tide 1 · Hour 7
-  drawerCode: ['drawerOpen'],             // Lock 1, rotary dial 4-1-7
+  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock', 'oilCan', 'windowWriting'],
+  tideChart: ['drawerCode'],              // pencil tick: night · tide · hour (seeded)
+  drawerCode: ['drawerOpen'],             // Lock 1, rotary dial
   drawerOpen: ['cabinetKey', 'tornNote', 'matches'],
   tornNote: ['hornOrder'],                // "long blasts first, then short, then bells"
-  scheduleCard: ['hornCounts'],           // "3 long · 9 short · 2 bells"
+  scheduleCard: ['hornCounts'],           // long · short · bells counts (seeded)
   hornOrder: ['hornCode'],
-  hornCounts: ['hornCode'],               // Lock 2 code 3-9-2 needs both clues
+  hornCounts: ['hornCode'],               // Lock 2 keypad needs both clues
   cabinetKey: ['hornCoverOpen'],          // key exposes the keypad
   hornCoverOpen: ['hornBoxOpen'],
   hornCode: ['hornBoxOpen'],
   hornBoxOpen: ['signalCard'],
   signalCard: ['ringOrder'],              // flash counts decode to ring notches
-  ringOrder: ['ringsSet'],                // Lock 3, red 3 · white 1 · green 4
+  ringOrder: ['ringsSet'],                // Lock 3, red · white · green notches (seeded)
   oilCan: ['beaconOiled'],                // can from the crate oils the pedestal lamp
   matches: ['beaconLit'],                 // storm matches from the drawer light it
   beaconOiled: ['beaconLit'],             // a dry wick will not catch: oil first
@@ -26,27 +26,36 @@ export const CLUE_GRAPH = {
   sketch: [],                             // ring colours, top to bottom: red, white, green
   barometer: [],                          // storm lore: the needle never leaves STORM
   clock: [],                              // feedback lore: the tick slows near an opening lock
+  windowWriting: ['beaconOiled'],         // finger-writing in the mist: oil before flame (soft hint)
   rustyKey: [],                           // red herring: fits nothing, blocks nothing
   win: [],
 };
 
-// The eight clues the journal records, in the order the room tends to give them up.
-// Each id matches a state.seen flag set when the player examines or picks it up.
-export const CLUES = [
-  { id: 'logbook', title: 'Keeper\'s logbook', text: 'Rings from the signal card; oil and light the pedestal; then the chain.' },
-  { id: 'tideChart', title: 'Tide chart tick', text: 'Night 4 · Tide 1 · Hour 7 — night, tide, hour, in that order.' },
-  { id: 'sketch', title: 'Framed sketch', text: 'Three tower bands, top to bottom: red, white, green.' },
-  { id: 'barometer', title: 'Barometer', text: 'Needle pinned under STORM, on Ansel\'s pencil line.' },
-  { id: 'clock', title: 'Wall clock', text: '11:47 and crawling; the tick slows when a lock is close.' },
-  { id: 'tornNote', title: 'Torn note', text: '“Old Bell keeps count — long first, then short, then bells.”' },
-  { id: 'scheduleCard', title: 'Schedule card', text: 'Old Bell fog signal: 3 long · 9 short · 2 bells.' },
-  { id: 'signalCard', title: 'Signal card', text: 'Long = red, short = white, bell = green; count the flashes.' },
-];
+// The nine clues the journal records, in the order the room tends to give them
+// up. Texts are dealt from the night's codes, so a re-seeded night rewrites its
+// own clues. Each id matches a state.seen flag set on examine or pickup.
+export function cluesFor(codes) {
+  const [night, tide, hour] = codes.drawer;
+  const [long, short, bells] = codes.horn;
+  return [
+    { id: 'logbook', title: 'Keeper\'s logbook', text: 'Rings from the signal card; oil and light the pedestal; then the chain.' },
+    { id: 'tideChart', title: 'Tide chart tick', text: `Night ${night} · Tide ${tide} · Hour ${hour} — night, tide, hour, in that order.` },
+    { id: 'windowWriting', title: 'Window writing', text: 'Finger-writing in the mist: “oil before flame.”' },
+    { id: 'sketch', title: 'Framed sketch', text: 'Three tower bands, top to bottom: red, white, green.' },
+    { id: 'barometer', title: 'Barometer', text: 'Needle pinned under STORM, on Ansel\'s pencil line.' },
+    { id: 'clock', title: 'Wall clock', text: '11:47 and crawling; the tick slows when a lock is close.' },
+    { id: 'tornNote', title: 'Torn note', text: '“Old Bell keeps count — long first, then short, then bells.”' },
+    { id: 'scheduleCard', title: 'Schedule card', text: `Old Bell fog signal: ${long} long · ${short} short · ${bells} bells.` },
+    { id: 'signalCard', title: 'Signal card', text: 'Long = red, short = white, bell = green; count the flashes.' },
+  ];
+}
 
-// How many journal clues the player has found, out of CLUES.length. Pure: unit-tested.
+export const CLUE_TOTAL = 9;
+
+// How many journal clues the player has found, out of CLUE_TOTAL. Pure.
 export function clueProgress(state) {
-  const found = CLUES.filter((clue) => state.seen[clue.id]).length;
-  return { found, total: CLUES.length };
+  const found = cluesFor(state.codes).filter((clue) => state.seen[clue.id]).length;
+  return { found, total: CLUE_TOTAL };
 }
 
 // Nodes that need EVERY incoming clue before they unlock (the rest need any one).

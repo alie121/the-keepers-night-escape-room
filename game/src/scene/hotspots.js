@@ -9,7 +9,7 @@ export const HOTSPOTS = [
   { id: 'tideChart', name: 'Tide chart', polygon: rect(58, 92, 180, 208), actions: ['examine'], state: 'closed' },
   { id: 'barometer', name: 'Barometer', polygon: rect(262, 96, 76, 96), actions: ['examine'], state: 'closed' },
   { id: 'sketch', name: 'Framed sketch', polygon: rect(262, 208, 98, 104), actions: ['examine'], state: 'closed' },
-  { id: 'window', name: 'Storm window', polygon: rect(386, 88, 154, 252), actions: ['examine'], state: 'closed' },
+  { id: 'window', name: 'Storm window', polygon: rect(386, 88, 154, 252), actions: ['examine', 'wipe'], state: 'closed' },
   { id: 'lamp', name: 'Oil lamp', polygon: rect(548, 64, 84, 128), actions: ['examine'], state: 'open' },
   { id: 'chain', name: 'Hatch chain', polygon: rect(748, 92, 44, 330), lockId: 'rings', actions: ['use'], state: 'locked' },
   { id: 'clock', name: 'Wall clock', polygon: rect(812, 104, 84, 104), actions: ['examine'], state: 'closed' },
@@ -20,6 +20,7 @@ export const HOTSPOTS = [
   { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
   { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },
+  { id: 'cat', name: 'Moth the cat', polygon: rect(390, 522, 108, 104), actions: ['examine'], state: 'open' },
   { id: 'oilCan', name: 'Oil can', polygon: rect(826, 478, 76, 80), actions: ['take', 'use'], state: 'closed' },
 ];
 

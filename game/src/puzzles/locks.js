@@ -1,9 +1,8 @@
 // locks.js — three locks, three mechanics: a rotary digit dial, a keypad, and a
-// coloured ring dial. Wrong tries are counted and buzzed, never punished.
+// coloured ring dial. Wrong tries are counted and buzzed, never punished. The
+// codes themselves come from the night seed (systems/seededCodes.js), so the
+// locks and the clues that state them are always dealt together.
 
-export const DRAWER_CODE = [4, 1, 7];       // tide chart tick: Night 4 · Tide 1 · Hour 7
-export const HORN_CODE = '392';             // schedule: 3 long · 9 short · 2 bells
-export const RING_CODE = [3, 1, 4];         // signal card: red 3 · white 1 · green 4
 export const RING_NAMES = ['red', 'white', 'green'];
 export const RING_NOTCHES = 4;
 
@@ -17,7 +16,7 @@ export function turnDialWheel(state, wheel, delta) {
 export function tryDrawer(state) {
   const lock = state.locks.drawer;
   lock.attempts += 1;
-  const ok = lock.digits.every((d, i) => d === DRAWER_CODE[i]);
+  const ok = lock.digits.every((d, i) => d === state.codes.drawer[i]);
   if (ok) lock.open = true;
   return ok;
 }
@@ -28,7 +27,7 @@ export function pressKeypad(state, key) {
   if (key === 'C') { lock.entry = ''; return 'cleared'; }
   if (key === 'E') {
     lock.attempts += 1;
-    const ok = lock.entry === HORN_CODE;
+    const ok = lock.entry === state.codes.horn.join('');
     if (ok) lock.open = true;
     lock.entry = '';
     return ok ? 'open' : 'wrong';
@@ -45,7 +44,7 @@ export function turnRing(state, ring) {
 }
 
 export function ringsCorrect(state) {
-  return state.locks.rings.notches.every((n, i) => n === RING_CODE[i]);
+  return state.locks.rings.notches.every((n, i) => n === state.codes.rings[i]);
 }
 
 // The chain only wins when the rings are set AND the pedestal lamp has been

@@ -1,8 +1,9 @@
 // main.js — wires state, scene, puzzles, hints, audio and input together.
 // Fixed-step logic at 60 Hz, render on every animation frame, letterboxed canvas.
-// Clue chain: tide chart -> drawer dial 4-1-7 -> key + note + matches -> keypad
-// 3-9-2 -> signal card -> ring notches 3-1-4 -> oil the pedestal -> light it ->
-// pull the chain -> the signal goes out. Oil, tide and gusts press gently.
+// Clue chain: tide chart -> drawer dial -> key + note + matches -> keypad ->
+// signal card -> ring notches -> oil the pedestal -> light it -> pull the chain
+// -> the signal goes out. Codes and clues are dealt by the night seed
+// (systems/seededCodes.js); oil, tide and gusts press gently; Moth watches.
 
 import { createState, say, ROOM_WIDTH, ROOM_HEIGHT } from './core/state.js';
 import { setMode, closeOverlay } from './core/stateMachine.js';
@@ -19,18 +20,23 @@ import { drainOil, refillOil, OIL_LOW, OIL_CRITICAL } from './systems/oilLamp.js
 import { riseTide, gustAt } from './systems/tideStorm.js';
 import { chainBlocker } from './systems/objectives.js';
 import { hornCooldownLeft } from './systems/fogHorn.js';
+import { DEFAULT_SEED, nextSeed, numberWord } from './systems/seededCodes.js';
+import { catLine } from './systems/cat.js';
+import { recordMedals } from './systems/medals.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
 const canvas = document.getElementById('room-canvas');
 const ctx = canvas.getContext('2d');
-const state = createState();
+const seedParam = Number(new URLSearchParams(window.location.search).get('seed'));
+const state = createState(Number.isFinite(seedParam) && seedParam > 0 ? seedParam : DEFAULT_SEED);
 const hintTimer = createHintTimer();
 let wheelFocus = 0;
 let ringFocus = 0;
 
 function progress() {
   noteProgress(hintTimer, state.elapsedMs);
+  state.lastProgressMs = state.elapsedMs;
 }
 
 function markSeen(clueId) {
@@ -54,6 +60,9 @@ function wrongTry(message) {
 
 function winGame() {
   state.win = true;
+  state.session.wins += 1;
+  if (state.seed !== state.session.firstSeed) state.session.secondNight = true;
+  recordMedals(state);
   setMode(state, 'win', null);
   say(state, 'The Halden Light turns again.');
   sfx.chain();
@@ -81,8 +90,9 @@ function soundHorn() {
     return;
   }
   state.hornLastMs = state.elapsedMs;
-  say(state, 'Old Bell sounds: three long, nine short, two bells.');
-  sfx.hornSignal();
+  const [long, short, bells] = state.codes.horn;
+  say(state, `Old Bell sounds: ${numberWord(long)} long, ${numberWord(short)} short, ${numberWord(bells)} bells.`);
+  sfx.hornSignal(state.codes);
   progress();
 }
 
@@ -170,7 +180,30 @@ function interact(spot) {
     case 'logbook': inspect('logbook', 'logbook'); break;
     case 'barometer': inspect('barometer', 'barometer'); break;
     case 'sketch': inspect('sketch', 'sketch'); break;
-    case 'window': inspect('window'); break;
+    case 'window':
+      if (state.condensation < 1) {
+        // wipe the mist in strokes; the last one reveals Ansel's writing
+        state.condensation = Math.min(1, state.condensation + 0.34);
+        sfx.wipe();
+        if (state.condensation >= 1) {
+          markSeen('windowWriting');
+          say(state, 'Finger-writing in the mist: “oil before flame.”');
+          inspect('window');
+        } else {
+          say(state, 'You wipe the mist. Something is written under it…');
+        }
+      } else {
+        inspect('window');
+      }
+      break;
+    case 'cat': {
+      const clicks = state.session.catClicks;
+      state.session.catClicks += 1;
+      recordMedals(state);
+      say(state, catLine(clicks));
+      if (clicks % 3 === 2) sfx.purr(); else sfx.meow();
+      break;
+    }
     case 'lamp': inspect('lamp'); break;
     case 'clock': inspect('clock', 'clock'); break;
     case 'door': inspect('door'); break;
@@ -269,16 +302,18 @@ function showHint(level) {
 
 function overlayAction(buttonId) {
   if (buttonId === 'close') { closeOverlay(state); sfx.click(); return; }
-  if (buttonId === 'journal-clues' || buttonId === 'journal-graph') {
-    state.journalTab = buttonId === 'journal-graph' ? 'graph' : 'clues';
+  if (buttonId.startsWith('journal-')) {
+    state.journalTab = buttonId.slice('journal-'.length);
     sfx.paper();
     return;
   }
   if (buttonId === 'sound-horn') { soundHorn(); return; }
   if (buttonId === 'restart') {
-    Object.assign(state, createState());
+    // a new night: next seed, new codes and clues, medals kept
+    Object.assign(state, createState(nextSeed(state.seed), state.session));
     noteProgress(hintTimer, 0);
-    say(state, 'The Halden Light is dark. Re-light the signal.');
+    say(state, `Night seed #${state.seed}: the codes have changed. Re-light the signal.`);
+    sfx.paper();
     return;
   }
   if (buttonId.startsWith('wheel-up-')) {
@@ -419,6 +454,7 @@ function stageShot(name) {
   state.frozen = true;
   state.frame = 240;
   state.elapsedMs = 754_000;
+  state.lastProgressMs = state.elapsedMs; // Moth is awake for the portraits
   if (name === 'cover') {
     state.oil = 68;
     state.tide = 15;
@@ -428,7 +464,7 @@ function stageShot(name) {
     state.tide = 22;
     state.seen.tideChart = true;
     setMode(state, 'inspect', 'tideChart');
-    say(state, 'One row is ticked in pencil: Night 4, Tide 1, Hour 7.');
+    say(state, `One row is ticked in pencil: Night ${state.codes.drawer[0]}, Tide ${state.codes.drawer[1]}, Hour ${state.codes.drawer[2]}.`);
   } else if (name === 'keypad') {
     state.oil = 44;
     state.tide = 38;
@@ -437,10 +473,10 @@ function stageShot(name) {
     state.opened.drawer = true;
     state.opened.rustyKey = true;
     state.locks.drawer.open = true;
-    state.locks.drawer.digits = [4, 1, 7];
+    state.locks.drawer.digits = [...state.codes.drawer];
     state.swing.drawer = 1;
     state.locks.hornBox.coverOpen = true;
-    state.locks.hornBox.entry = '39';
+    state.locks.hornBox.entry = state.codes.horn.slice(0, 2).join('');
     setMode(state, 'dial', 'hornBox');
     say(state, 'Long, short, bells: the schedule card keeps count.');
   } else if (name === 'rings') {
@@ -453,11 +489,11 @@ function stageShot(name) {
     state.opened.hornBox = true;
     state.opened.rustyKey = true;
     state.locks.drawer.open = true;
-    state.locks.drawer.digits = [4, 1, 7];
+    state.locks.drawer.digits = [...state.codes.drawer];
     state.swing.drawer = 1;
     state.locks.hornBox.coverOpen = true;
     state.locks.hornBox.open = true;
-    state.locks.rings.notches = [3, 1, 2];
+    state.locks.rings.notches = [state.codes.rings[0], state.codes.rings[1], (state.codes.rings[2] % 4) + 1];
     setMode(state, 'dial', 'rings');
     say(state, 'Red and white are set. The green ring still waits.');
   } else if (name === 'signal') {
@@ -473,7 +509,7 @@ function stageShot(name) {
     state.opened.hornBox = true;
     state.opened.rustyKey = true;
     state.locks.drawer.open = true;
-    state.locks.drawer.digits = [4, 1, 7];
+    state.locks.drawer.digits = [...state.codes.drawer];
     state.swing.drawer = 1;
     state.locks.hornBox.coverOpen = true;
     state.locks.hornBox.open = true;

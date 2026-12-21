@@ -10,6 +10,7 @@ import { lightLevel, clueVisibility, OIL_LOW } from '../systems/oilLamp.js';
 import { stormPhase, tideWord } from '../systems/tideStorm.js';
 import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
+import { catMood } from '../systems/cat.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -29,6 +30,7 @@ export function render(ctx, state) {
   drawHornBox(ctx, state);
   drawDoor(ctx, state);
   drawPedestal(ctx, state);
+  drawCat(ctx, state);
   drawLamp(ctx, state);
   drawHornPulses(ctx, state);
   drawLightMask(ctx, state);
@@ -161,6 +163,7 @@ function drawWindow(ctx, state) {
     const slant = 4 + state.gustStrength * 16;
     ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - slant, ry + 15); ctx.stroke();
   }
+  drawCondensation(ctx, state, x, y, w, h);
   ctx.restore();
   // glazing bars
   ctx.strokeStyle = '#3a2410';
@@ -170,7 +173,7 @@ function drawWindow(ctx, state) {
 }
 
 function drawWallProps(ctx, state) {
-  drawTideChart(ctx, 58, 92, 180, 208, false, clueVisibility(state.oil));
+  drawTideChart(ctx, 58, 92, 180, 208, false, clueVisibility(state.oil), state.codes);
   plaque(ctx, 148, 308, 'TIDE CHART', 16);
   // barometer
   const bx = 300, by = 140;
@@ -252,23 +255,21 @@ function drawWallProps(ctx, state) {
   ctx.strokeStyle = '#8a6c3a'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(728, 308); ctx.quadraticCurveTo(742, 344, 734, 372); ctx.stroke();
   // schedule card taped beside the horn box
-  drawScheduleCard(ctx, 820, 300, 104, 140, false);
+  drawScheduleCard(ctx, 820, 300, 104, 140, false, state.codes);
 }
 
-export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1) {
+export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, codes) {
   paperSheet(ctx, x, y, w, h, closeUp ? 0 : -0.012);
   const pad = w * 0.09;
   text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 17, PALETTE.ink, 'center', 700);
   text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 12, '#6b5230', 'center', 400);
-  const rows = [
-    ['Night 1', 'Tide 6', 'Hour 2'], ['Night 2', 'Tide 3', 'Hour 9'],
-    ['Night 3', 'Tide 8', 'Hour 5'], ['Night 4', 'Tide 1', 'Hour 7'],
-    ['Night 5', 'Tide 2', 'Hour 4'], ['Night 6', 'Tide 9', 'Hour 1'],
-  ];
+  // Rows are dealt by the night seed; the ticked row states the dial code.
+  const rows = codes.tideRows.map(([tide, hour], i) => [`Night ${i + 1}`, `Tide ${tide}`, `Hour ${hour}`]);
+  const ticked = codes.drawer[0] - 1;
   const rowH = (h * 0.74) / rows.length;
   rows.forEach((row, i) => {
     const ry = y + h * 0.24 + i * rowH;
-    if (i === 3) {
+    if (i === ticked) {
       ctx.fillStyle = closeUp ? 'rgba(201,151,63,0.30)' : 'rgba(201,151,63,0.16)';
       ctx.fillRect(x + pad * 0.5, ry - rowH * 0.42, w - pad, rowH * 0.86);
     }
@@ -277,9 +278,9 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1) {
     ctx.beginPath(); ctx.moveTo(x + pad, ry + rowH * 0.44); ctx.lineTo(x + w - pad, ry + rowH * 0.44); ctx.stroke();
     row.forEach((cell, j) => {
       text(ctx, cell, x + pad + (j * (w - pad * 2)) / 3 + 2, ry, closeUp ? 21 : 13.5,
-        i === 3 ? '#7a4b12' : '#4a3a22', 'left', i === 3 ? 700 : 400);
+        i === ticked ? '#7a4b12' : '#4a3a22', 'left', i === ticked ? 700 : 400);
     });
-    if (i === 3) {
+    if (i === ticked) {
       // the faint pencil tick, low-contrast in the room, plain in close-up
       ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(120,90,50,${0.55 * tickVisibility})`;
       ctx.lineWidth = closeUp ? 4 : 2.4;
@@ -297,16 +298,17 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1) {
   ctx.beginPath(); ctx.arc(x + w - (closeUp ? 20 : 13), y + (closeUp ? 18 : 12), closeUp ? 7 : 5, 0, Math.PI * 2); ctx.fill();
 }
 
-export function drawScheduleCard(ctx, x, y, w, h, closeUp) {
+export function drawScheduleCard(ctx, x, y, w, h, closeUp, codes) {
   paperSheet(ctx, x, y, w, h, closeUp ? 0 : 0.02);
   // tape
   ctx.fillStyle = 'rgba(226,207,159,0.75)';
   ctx.fillRect(x + w / 2 - 22, y - 7, 44, 15);
   text(ctx, 'OLD BELL', x + w / 2, y + h * 0.14, closeUp ? 34 : 19, PALETTE.ink, 'center', 700);
   text(ctx, 'fog signal', x + w / 2, y + h * 0.26, closeUp ? 20 : 12.5, '#6b5230', 'center');
+  const [long, short, bells] = codes.horn;
   const lines = closeUp
-    ? ['3 long blasts', '9 short blasts', '2 bells']
-    : ['3 long', '9 short', '2 bells'];
+    ? [`${long} long blasts`, `${short} short blasts`, `${bells} bells`]
+    : [`${long} long`, `${short} short`, `${bells} bells`];
   lines.forEach((line, i) => {
     text(ctx, line, x + w / 2, y + h * (0.44 + i * 0.19), closeUp ? 30 : 19, '#4a3a22', 'center', 700);
   });
@@ -756,7 +758,7 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
   text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
-  text(ctx, '3 LOCKS · 8 CLUES · 15 HOTSPOTS · 6 SYSTEMS', 292, 30, 13.5, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
+  text(ctx, '3 LOCKS · 9 CLUES · 16 HOTSPOTS · 7 SYSTEMS', 292, 30, 13.5, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
   drawGauge(ctx, 652, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
   drawGauge(ctx, 796, 'TIDE', state.tide, '#5aa7c9',
@@ -779,7 +781,7 @@ function drawBanner(ctx, state) {
 function drawHornPulses(ctx, state) {
   if (!hornSounding(state)) return;
   const into = state.elapsedMs - state.hornLastMs;
-  for (const blast of hornSchedule()) {
+  for (const blast of hornSchedule(state.codes)) {
     const age = into - blast.atMs;
     if (age < 0 || age > 1500) continue;
     const r = 30 + age * 0.16;
@@ -920,4 +922,197 @@ export function drawItemIcon(ctx, itemId, cx, cy, s = 1) {
     ctx.beginPath(); ctx.arc(0, 7, 2.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+}
+
+// Mist on the inside of the storm window, lower-left pane, clear of the moon.
+// Wiping it (click the window) fades the patch and brings up Ansel's
+// finger-writing: the room's second hidden-in-plain-sight clue.
+function drawCondensation(ctx, state, x, y, w, h) {
+  const wipe = state.condensation;
+  const cx = x + 60;
+  const cy = y + 186;
+  if (wipe < 1) {
+    const mist = ctx.createRadialGradient(cx, cy, 8, cx, cy, 66);
+    mist.addColorStop(0, `rgba(222,238,244,${0.52 * (1 - wipe)})`);
+    mist.addColorStop(0.75, `rgba(205,228,238,${0.34 * (1 - wipe)})`);
+    mist.addColorStop(1, 'rgba(205,228,238,0)');
+    ctx.fillStyle = mist;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 56, 64, 0.12, 0, Math.PI * 2); ctx.fill();
+    // drip trails running out of the patch
+    ctx.strokeStyle = `rgba(215,235,242,${0.4 * (1 - wipe)})`;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const dx = cx - 34 + i * 22 + seeded(i + 31) * 8;
+      ctx.beginPath();
+      ctx.moveTo(dx, cy + 40);
+      ctx.quadraticCurveTo(dx + 3, cy + 62, dx, cy + 74 + seeded(i + 47) * 16);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  // the writing itself: ghostly under mist, plain once wiped
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.07);
+  ctx.shadowColor = `rgba(10,24,34,${0.55 * wipe})`;
+  ctx.shadowBlur = 3;
+  text(ctx, 'oil before', 0, -13, 19, `rgba(242,250,252,${0.14 + wipe * 0.82})`, 'center', 600);
+  text(ctx, 'flame. — A.', 0, 13, 19, `rgba(242,250,252,${0.14 + wipe * 0.82})`, 'center', 600);
+  ctx.restore();
+}
+
+// Moth the keeper's cat, sitting on the rug clear of the pedestal. Her pose is
+// decided by systems/cat.js; here she only has to read as a cat in a thumbnail:
+// ginger coat, cream chest, ears and tail doing the acting.
+function drawCat(ctx, state) {
+  const mood = catMood(state);
+  const cx = 444;
+  const base = 628;
+  const breathe = 1 + Math.sin(state.frame * 0.055) * 0.016;
+  const crouch = mood === 'crouch' ? 0.8 : mood === 'sleep' ? 0.72 : 1;
+  const arch = mood === 'startle' ? 1.06 : 1;
+  // soft shadow on the rug
+  ctx.fillStyle = 'rgba(20,10,4,0.4)';
+  ctx.beginPath(); ctx.ellipse(cx, base + 4, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(cx, base);
+  ctx.scale(1, crouch * breathe * arch);
+  const coat = '#c97b3d';
+  const coatDark = '#9a5526';
+  const cream = '#f2dfc0';
+  const outline = '#5e3418';
+  // tail wrapping round her paws, tip flicking on a seeded beat
+  const flick = Math.sin(state.frame * 0.13) * 4 + (Math.sin(state.frame * 0.021) > 0.92 ? 7 : 0);
+  ctx.strokeStyle = mood === 'startle' ? coatDark : coat;
+  ctx.lineWidth = mood === 'startle' ? 17 : 13;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-34, -16);
+  ctx.quadraticCurveTo(-52, 2, -18, 4);
+  ctx.quadraticCurveTo(22, 6, 40, -4 + flick * 0.4);
+  ctx.stroke();
+  ctx.strokeStyle = coatDark;
+  ctx.lineWidth = 4;
+  for (const tx of [-30, -6, 18]) {
+    ctx.beginPath(); ctx.moveTo(tx, 7); ctx.lineTo(tx + 4, -3); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  // haunches + body
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(0, -34, 40, 38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // cream chest
+  ctx.fillStyle = cream;
+  ctx.beginPath(); ctx.ellipse(4, -30, 19, 30, 0, 0, Math.PI * 2); ctx.fill();
+  // back stripes
+  ctx.strokeStyle = coatDark;
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-34 + i * 4, -52 + i * 14);
+    ctx.quadraticCurveTo(-22, -48 + i * 14, -14, -54 + i * 14);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  // front legs + paws
+  ctx.fillStyle = coat;
+  for (const lx of [-13, 13]) {
+    fillRR(ctx, lx - 8, -34, 16, 34, 7, coat, outline, 2.4);
+    ctx.fillStyle = cream;
+    ctx.beginPath(); ctx.ellipse(lx, -2, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = outline; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(lx, -2, 10, 6, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = coat;
+  }
+  // head: turns toward the horn when startled, up at the lamp when it dies
+  const headX = mood === 'startle' ? 14 : mood === 'lampWatch' ? 8 : 2;
+  const headY = mood === 'sleep' ? -58 : -84;
+  ctx.save();
+  ctx.translate(headX, headY);
+  if (mood === 'lampWatch') ctx.rotate(0.14);
+  if (mood === 'sleep') ctx.rotate(-0.1);
+  // ears: flat in a gust, tall at the horn, soft at rest
+  const earH = mood === 'crouch' ? 8 : mood === 'startle' ? 30 : 22;
+  const earSpread = mood === 'crouch' ? 30 : 21;
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = coat;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(side * 10, -14);
+    ctx.lineTo(side * earSpread, -14 - earH);
+    ctx.lineTo(side * 27, -2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8a7a0';
+    ctx.beginPath();
+    ctx.moveTo(side * 15, -13);
+    ctx.lineTo(side * (earSpread - 3), -13 - earH * 0.62);
+    ctx.lineTo(side * 24, -5);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // forehead stripes + cream muzzle
+  ctx.strokeStyle = coatDark;
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  for (const sx of [-11, 0, 11]) {
+    ctx.beginPath(); ctx.moveTo(sx, -24); ctx.lineTo(sx, -15); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = cream;
+  ctx.beginPath(); ctx.ellipse(0, 11, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+  // eyes by mood
+  const pupilDx = mood === 'startle' ? 3.4 : mood === 'lampWatch' ? 3 : 0;
+  const pupilDy = mood === 'lampWatch' ? -3 : 0;
+  for (const side of [-1, 1]) {
+    const ex = side * 11;
+    if (mood === 'sleep' || mood === 'crouch') {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ex - 6, -3);
+      ctx.quadraticCurveTo(ex, mood === 'sleep' ? 1 : -6, ex + 6, -3);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    } else {
+      ctx.fillStyle = mood === 'startle' ? '#ffffff' : '#7fae4c';
+      ctx.beginPath(); ctx.ellipse(ex, -4, mood === 'startle' ? 7 : 6, mood === 'startle' ? 8 : 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = outline; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(ex, -4, mood === 'startle' ? 7 : 6, mood === 'startle' ? 8 : 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#1d1408';
+      ctx.beginPath(); ctx.ellipse(ex + pupilDx, -4 + pupilDy, mood === 'startle' ? 2.2 : 2.8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // nose + mouth + whiskers
+  ctx.fillStyle = '#c96a6a';
+  ctx.beginPath();
+  ctx.moveTo(-4, 7); ctx.lineTo(4, 7); ctx.lineTo(0, 12);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(-4, 16, -8, 14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(4, 16, 8, 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(247,236,210,0.85)';
+  ctx.lineWidth = 1.6;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(side * 12, 9 + i * 3);
+      ctx.lineTo(side * 34, 5 + i * 5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+  if (mood === 'sleep') {
+    text(ctx, 'z', cx + 44, base - 74 + Math.sin(state.frame * 0.05) * 3, 20, 'rgba(247,236,210,0.8)', 'center', 700);
+    text(ctx, 'z', cx + 58, base - 92 + Math.sin(state.frame * 0.05 + 1) * 3, 15, 'rgba(247,236,210,0.55)', 'center', 700);
+  }
 }

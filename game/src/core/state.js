@@ -1,12 +1,21 @@
 // state.js — the single game-state object for The Keeper's Night. Every flag, lock,
 // inventory slot and counter lives here; no module keeps game state anywhere else.
 
+import { deriveCodes, DEFAULT_SEED, RING_START } from '../systems/seededCodes.js';
+import { createSession } from '../systems/medals.js';
+
 export const ROOM_WIDTH = 1280;
 export const ROOM_HEIGHT = 720;
 export const INVENTORY_SLOTS = 8;
 
-export function createState() {
+// One run of one night. `seed` deals the codes and clues (seededCodes.js);
+// `session` carries medals and wins across Play Again nights, in memory only.
+export function createState(seed = DEFAULT_SEED, session = null) {
+  const codes = deriveCodes(seed);
   return {
+    seed: codes.seed,
+    codes,                     // this night's lock codes + clue numbers, one source
+    session: session || createSession(codes.seed),
     mode: 'explore',           // explore | inspect | dial | hint | win
     overlay: null,             // which inspect panel / lock dial is open, by id
     startedAt: 0,              // ms timestamp of the first frame (set by main)
@@ -15,7 +24,7 @@ export function createState() {
     locks: {
       drawer: { open: false, attempts: 0, digits: [0, 0, 0] },        // Lock 1, rotary dial
       hornBox: { coverOpen: false, open: false, attempts: 0, entry: '' }, // Lock 2, keypad
-      rings: { open: false, attempts: 0, notches: [2, 3, 2] },        // Lock 3, coloured rings
+      rings: { open: false, attempts: 0, notches: [...RING_START] },        // Lock 3, coloured rings
     },
     inventory: [],             // item ids, in pickup order, at most INVENTORY_SLOTS
     selectedItem: null,        // item id armed for "use on target", or null
@@ -30,13 +39,15 @@ export function createState() {
     oilWarned: 0,              // highest low-oil warning already shown (0, 1, 2)
     beacon: { oiled: false, lit: false }, // pedestal lamp: oil, then matches
     hornLastMs: 0,             // when Old Bell last began sounding (elapsedMs)
-    journalTab: 'clues',       // journal overlay view: clues | graph
+    journalTab: 'clues',       // journal overlay view: clues | graph | medals
     message: 'The Halden Light is dark and the storm has jammed the door. Find a way to signal.',
     messageUntil: 0,
     hoverId: null,
     focusIndex: -1,            // keyboard focus over hotspots, -1 = none
     shakeUntil: 0,             // wrong-code shake deadline (elapsedMs)
     swing: {},                 // hotspot id -> 0..1 door/drawer swing progress
+    condensation: 0,           // window mist wiped away, 0..1; reveals Ansel's writing
+    lastProgressMs: 0,         // elapsedMs of last progress; Moth sleeps when idle
     win: false,
     frozen: false,             // screenshot staging freezes the clock
   };
