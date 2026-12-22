@@ -612,7 +612,10 @@ function drawPedestal(ctx, state) {
   ctx.beginPath(); ctx.ellipse(640, 472, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#c9973f';
   ctx.beginPath(); ctx.ellipse(640, 464, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
-  drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1, true);
+  // Cover staging dims the notch numerals so the rings stand out; normal
+  // play keeps them at full contrast so positions stay readable.
+  drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1,
+    state.shotName === 'cover' ? 'dim' : true);
   if (state.beacon.oiled && !state.beacon.lit) {
     // fresh oil glistens on the pedestal collar, waiting for a match
     ctx.fillStyle = 'rgba(255,214,120,0.55)';
@@ -679,8 +682,10 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
       ctx.fillStyle = 'rgba(20,12,6,0.55)';
       ctx.beginPath(); ctx.arc(nx, ny, width * 0.2, 0, Math.PI * 2); ctx.fill();
       if (labelled && i === 0) {
+        const dim = labelled === 'dim';
         text(ctx, String(n), cx + Math.cos(a) * (r + width * 0.85), cy + Math.sin(a) * (r + width * 0.85),
-          radius * 0.17, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
+          radius * (dim ? 0.14 : 0.17), dim ? 'rgba(247,236,210,0.42)' : '#f7ecd2',
+          'center', 700, 'Verdana, sans-serif');
       }
     }
     // grip handle on each ring so it reads as a dial you turn, not a target
