@@ -22,6 +22,7 @@ export function render(ctx, state) {
   ctx.save();
   ctx.translate(shake, 0);
   drawWallAndFloor(ctx);
+  drawContactShadows(ctx);
   drawWindow(ctx, state);
   drawWallProps(ctx, state);
   drawHatchAndChain(ctx, state);
@@ -101,6 +102,28 @@ function drawWallAndFloor(ctx) {
   ctx.restore();
   // ceiling beam
   woodGrain(ctx, 0, 56, 1280, 26, '#4c2f16', 97, 2);
+}
+
+// Soft contact shadows so desk, horn cabinet, pedestal and crate sit on
+// the floor instead of floating in a flat front-on view.
+function drawContactShadows(ctx) {
+  for (const [cx, cy, rx, ry] of [
+    [210, 642, 205, 17],   // desk
+    [1036, 644, 118, 15],  // horn cabinet
+    [640, 645, 135, 16],   // pedestal
+    [864, 644, 64, 12],    // crate
+  ]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    const shadow = ctx.createRadialGradient(0, 0, rx * 0.35, 0, 0, rx);
+    shadow.addColorStop(0, 'rgba(8,4,2,0.52)');
+    shadow.addColorStop(0.75, 'rgba(8,4,2,0.30)');
+    shadow.addColorStop(1, 'rgba(8,4,2,0)');
+    ctx.fillStyle = shadow;
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawWindow(ctx, state) {
@@ -776,13 +799,13 @@ function drawLightMask(ctx, state) {
   // warm pool of lamplight; edges fall off but the playfield stays readable
   const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, (430 + 330 * level) * f);
   glow.addColorStop(0, `rgba(255,196,96,${0.44 * level})`);
-  glow.addColorStop(0.45, `rgba(255,176,80,${0.14 * level})`);
-  glow.addColorStop(1, `rgba(10,14,24,${0.42 + (1 - level) * 0.3})`);
+  glow.addColorStop(0.45, `rgba(255,176,80,${0.10 * level})`);
+  glow.addColorStop(1, `rgba(10,14,24,${0.52 + (1 - level) * 0.3})`);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 56, 1280, 592);
-  const vig = ctx.createRadialGradient(640, 350, 420, 640, 350, 900);
+  const vig = ctx.createRadialGradient(640, 350, 380, 640, 350, 900);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(4,8,14,0.62)');
+  vig.addColorStop(1, 'rgba(4,8,14,0.70)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 56, 1280, 592);
 }
