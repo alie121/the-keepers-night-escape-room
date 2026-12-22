@@ -25,6 +25,7 @@ import { catLine } from './systems/cat.js';
 import { recordMedals } from './systems/medals.js';
 import { rotateMirror, lockMirror } from './puzzles/mirror.js';
 import { holdValve, releaseValve, stepValve } from './puzzles/valve.js';
+import { lensAt, dropLens } from './puzzles/lensTray.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
@@ -233,6 +234,12 @@ function interact(spot) {
         sfx.click();
       }
       break;
+    case 'lensTray':
+      say(state, state.lenses.sorted
+        ? 'Red, white, green — as Old Bell rings them.'
+        : 'Drag the lenses into the numbered slots. The logbook gives the order.');
+      sfx.click();
+      break;
     case 'valve':
       say(state, state.valve.tuned
         ? 'The valve sits tuned in its green band. The lamp drinks deep.'
@@ -420,6 +427,14 @@ function onPointer(x, y) {
     return;
   }
   const spot = hotspotAt(x, y);
+  if (!state.selectedItem && !state.lenses.sorted) {
+    const lens = lensAt(state, x, y);
+    if (lens) {
+      state.lenses.drag = { ...lens, x, y };
+      sfx.click();
+      return;
+    }
+  }
   if (spot && spot.id === 'valve' && !state.selectedItem && holdValve(state)) {
     say(state, 'The needle climbs… let go inside the green band.');
     sfx.dialDetent();
@@ -442,11 +457,29 @@ function settleValve() {
   }
 }
 
-function onPointerUp() {
+function onPointerUp(x, y) {
   settleValve();
+  const drag = state.lenses.drag;
+  if (!drag) return;
+  state.lenses.drag = null;
+  const outcome = dropLens(state, drag, x, y);
+  if (outcome === 'sorted') {
+    say(state, 'Red, white, green. A bonus line for the journal.');
+    sfx.unlock();
+  } else if (outcome === 'snapback') {
+    say(state, 'Wrong order — the lenses snap back home. Long, short, bell.');
+    sfx.wrong();
+  } else if (outcome === 'placed' || outcome === 'returned') {
+    sfx.dialDetent();
+  }
 }
 
-function onPointerMove() {}
+function onPointerMove(x, y) {
+  if (state.lenses.drag) {
+    state.lenses.drag.x = x;
+    state.lenses.drag.y = y;
+  }
+}
 
 function onKeyUp(key) {
   if (key === ' ') settleValve();

@@ -12,6 +12,7 @@ import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
 import { MIRROR_CENTRE, SENSOR_PLATE, beamOnPlate, beamTarget } from '../puzzles/mirror.js';
 import { VALVE_BAND, VALVE_GAUGE, VALVE_LEVER } from '../puzzles/valve.js';
+import { LENS_COLOURS, LENS_TRAY, LENS_HOME_Y, LENS_SLOT_Y, LENS_SLOT_X, LENS_RADIUS } from '../puzzles/lensTray.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -32,6 +33,7 @@ export function render(ctx, state) {
   drawHornBox(ctx, state);
   drawDoor(ctx, state);
   drawPedestal(ctx, state);
+  drawLensTray(ctx, state);
   drawCat(ctx, state);
   drawLamp(ctx, state);
   drawMirrorBeam(ctx, state);
@@ -850,6 +852,37 @@ function drawMirrorBeam(ctx, state) {
   ctx.lineWidth = onPlate ? 9 : 6;
   ctx.beginPath(); ctx.moveTo(MIRROR_CENTRE.x - 6, MIRROR_CENTRE.y + 8); ctx.lineTo(target.x, target.y); ctx.stroke();
   ctx.restore();
+}
+
+// Lens tray beside the ring pedestal: home row above, order slots below.
+function drawLensTray(ctx, state) {
+  const { x, y, w, h } = LENS_TRAY;
+  woodGrain(ctx, x, y, w, h, '#5d3a1e', 83, 2);
+  ctx.strokeStyle = '#38220e'; ctx.lineWidth = 2.6;
+  ctx.strokeRect(x, y, w, h);
+  const drawLens = (colour, cx, cy) => {
+    ctx.fillStyle = LENS_COLOURS[colour];
+    ctx.beginPath(); ctx.arc(cx, cy, LENS_RADIUS, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8a6420'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, LENS_RADIUS, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.ellipse(cx - 5, cy - 6, 5, 3.4, -0.6, 0, Math.PI * 2); ctx.fill();
+  };
+  LENS_SLOT_X.forEach((cx, i) => {
+    ctx.strokeStyle = 'rgba(20,12,6,0.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, LENS_HOME_Y, LENS_RADIUS + 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, LENS_SLOT_Y, LENS_RADIUS + 2, 0, Math.PI * 2); ctx.stroke();
+    text(ctx, String(i + 1), cx, LENS_SLOT_Y + 24, 11, '#cbb98a', 'center', 700, 'Verdana, sans-serif');
+    const drag = state.lenses.drag;
+    if (state.lenses.home[i] && !(drag && drag.zone === 'home' && drag.index === i)) {
+      drawLens(state.lenses.home[i], cx, LENS_HOME_Y);
+    }
+    if (state.lenses.placed[i] && !(drag && drag.zone === 'slot' && drag.index === i)) {
+      drawLens(state.lenses.placed[i], cx, LENS_SLOT_Y);
+    }
+  });
+  if (state.lenses.drag) drawLens(state.lenses.drag.colour, state.lenses.drag.x, state.lenses.drag.y);
+  plaque(ctx, x + w / 2, y - 14, state.lenses.sorted ? 'LENSES · SET' : 'LENSES', 12.5);
 }
 
 function drawLamp(ctx, state) {

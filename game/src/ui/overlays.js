@@ -242,11 +242,11 @@ function drawInspect(ctx, state) {
         `${word(state.codes.horn[2])} bells. The card by the horn is true.\u201d`,
         '',
         'Night 4 \u2014 \u201cLamp dark. Door jammed by',
-        'the storm. Set the hatch rings from the',
-        'signal card, oil the pedestal lamp from',
-        'the crate can, light it with my matches,',
-        'then pull the chain. In that order, or',
-        'the hatch will not answer.\u201d',
+        'the storm. Rings from the signal card, oil',
+        'the pedestal, light it, tilt the mirror to',
+        'its frame note, then pull the chain.\u201d',
+        'The lenses go in the order Old Bell rings',
+        'them: long, short, bell.',
         '\u2014 Ansel Vire, keeper',
       ], 218, 19.5, '#4a3a22');
       break;

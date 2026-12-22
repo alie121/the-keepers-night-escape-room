@@ -36,7 +36,7 @@ function drawClueList(ctx, state, panel, found, total) {
     640, panel.y + 104, 16.5, '#cbb98a', 'center');
   const x = panel.x + 44;
   const w = panel.w - 88;
-  const rowH = 36;
+  const rowH = 34;
   const top = panel.y + 122;
   cluesFor(state.codes).forEach((clue, i) => {
     const ry = top + i * rowH;
@@ -57,6 +57,11 @@ function drawClueList(ctx, state, panel, found, total) {
       text(ctx, '— not yet found —', x + 40, ry + 25, 14.5, '#8a7a5c', 'left');
     }
   });
+  if (state.lenses.sorted) {
+    const ry = top + cluesFor(state.codes).length * rowH;
+    text(ctx, '★ Bonus — lenses sorted: red, white, green, as Old Bell rings them.',
+      x + 40, ry + 16, 15, '#ffd982', 'left', 700);
+  }
 }
 
 // The deduction graph: thirteen nodes in chain order, snaking down the panel;

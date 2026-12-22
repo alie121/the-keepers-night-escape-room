@@ -40,7 +40,7 @@ export function createState(seed = DEFAULT_SEED, session = null) {
     beacon: { oiled: false, lit: false }, // pedestal lamp: oil, then matches
     mirror: { steps: 0, locked: false, aligned: false }, // wall mirror tilt; gate before the chain
     valve: { needle: 0, holding: false, tuned: false }, // optional pressure valve by the crate
-    lenses: { order: ['white', 'green', 'red'], sorted: false, drag: null }, // optional lens tray
+    lenses: { home: ['white', 'green', 'red'], placed: [null, null, null], sorted: false, drag: null }, // optional lens tray
     breakers: { toggles: [false, false, false, false], set: false }, // optional tide-pattern switches
     hornLastMs: 0,             // when Old Bell last began sounding (elapsedMs)
     journalTab: 'clues',       // journal overlay view: clues | graph | medals
