@@ -22,6 +22,7 @@ import { chainBlocker } from './systems/objectives.js';
 import { hornCooldownLeft } from './systems/fogHorn.js';
 import { DEFAULT_SEED, nextSeed, numberWord } from './systems/seededCodes.js';
 import { catLine } from './systems/cat.js';
+import { keeperLine } from './scene/keeper.js';
 import { recordMedals } from './systems/medals.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
@@ -202,6 +203,13 @@ function interact(spot) {
       recordMedals(state);
       say(state, catLine(clicks));
       if (clicks % 3 === 2) sfx.purr(); else sfx.meow();
+      break;
+    }
+    case 'keeper': {
+      const clicks = state.keeperClicks;
+      state.keeperClicks += 1;
+      say(state, keeperLine(clicks));
+      sfx.click();
       break;
     }
     case 'lamp': inspect('lamp'); break;
@@ -456,9 +464,17 @@ function stageShot(name) {
   state.elapsedMs = 754_000;
   state.lastProgressMs = state.elapsedMs; // Moth is awake for the portraits
   if (name === 'cover') {
-    state.oil = 68;
-    state.tide = 15;
-    say(state, 'The Halden Light is dark. Re-light the signal.');
+    // mid-game moment: drawer open, items in hand, a gust worrying the room
+    state.oil = 58;
+    state.tide = 24;
+    state.gustStrength = 0.18;
+    state.seen = { logbook: true, tideChart: true, tornNote: true };
+    state.inventory = ['cabinetKey', 'tornNote', 'matches'];
+    state.opened.drawer = true;
+    state.locks.drawer.open = true;
+    state.locks.drawer.digits = [...state.codes.drawer];
+    state.swing.drawer = 1;
+    say(state, 'Ansel lifts his lantern. Old Bell is next.');
   } else if (name === 'tide') {
     state.oil = 61;
     state.tide = 22;
@@ -476,6 +492,7 @@ function stageShot(name) {
     state.locks.drawer.digits = [...state.codes.drawer];
     state.swing.drawer = 1;
     state.locks.hornBox.coverOpen = true;
+    state.gustStrength = 0.9;
     state.locks.hornBox.entry = state.codes.horn.slice(0, 2).join('');
     setMode(state, 'dial', 'hornBox');
     say(state, 'Long, short, bells: the schedule card keeps count.');
@@ -513,9 +530,18 @@ function stageShot(name) {
     state.swing.drawer = 1;
     state.locks.hornBox.coverOpen = true;
     state.locks.hornBox.open = true;
+    state.seen = {
+      logbook: true, tideChart: true, windowWriting: true, sketch: true,
+      barometer: true, clock: true, tornNote: true, scheduleCard: true, signalCard: true,
+    };
+    state.locks.rings.notches = [...state.codes.rings];
+    state.beacon.oiled = true;
+    state.beacon.lit = true;
+    state.session.catClicks = 1;
+    state.session.earned.catFriend = true;
     state.selectedItem = 'signalCard';
     setMode(state, 'inspect', 'signalCard');
-    say(state, 'Count the flashes: that is each ring\'s notch.');
+    say(state, 'Beacon lit. Pull the chain — send the signal out.');
   }
 }
 

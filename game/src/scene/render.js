@@ -10,6 +10,8 @@ import { stormPhase, tideWord } from '../systems/tideStorm.js';
 import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
+import { drawKeeper } from './keeper.js';
+import { HOTSPOTS as ALL_HOTSPOTS } from './hotspots.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -33,6 +35,7 @@ export function render(ctx, state) {
   drawLamp(ctx, state);
   drawHornPulses(ctx, state);
   drawLightMask(ctx, state);
+  drawKeeper(ctx, state);
   drawHighlights(ctx, state);
   ctx.restore();
   drawBanner(ctx, state);
@@ -43,9 +46,9 @@ export function render(ctx, state) {
 
 function drawWallAndFloor(ctx) {
   const wall = ctx.createLinearGradient(0, 56, 0, 470);
-  wall.addColorStop(0, '#3d6b66');
-  wall.addColorStop(0.75, '#2e554f');
-  wall.addColorStop(1, '#24443f');
+  wall.addColorStop(0, '#2f7a6e');
+  wall.addColorStop(0.75, '#226356');
+  wall.addColorStop(1, '#17473e');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 56, 1280, 414);
   // vertical wall boards
@@ -81,7 +84,7 @@ function drawWallAndFloor(ctx) {
   ctx.translate(640, 622);
   ctx.scale(1, 0.24);
   const rug = ctx.createRadialGradient(0, 0, 30, 0, 0, 300);
-  rug.addColorStop(0, '#8c3b34');
+  rug.addColorStop(0, '#a83a30');
   rug.addColorStop(0.8, '#6e2b28');
   rug.addColorStop(1, '#53201f');
   ctx.fillStyle = rug;
@@ -192,7 +195,7 @@ function drawWallProps(ctx, state) {
   const needle = Math.PI * 0.75 + (0.22 - stormPhase(state, state.gustStrength) * 0.18) * Math.PI * 1.5 + Math.sin(state.frame * 0.05) * 0.012 * (1 + state.gustStrength * 4);
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(needle) * 27, by + Math.sin(needle) * 27); ctx.stroke();
-  text(ctx, 'STORM', bx, by + 24, 8.5, PALETTE.ink, 'center', 700);
+  text(ctx, 'STORM', bx, by + 25, 11.5, PALETTE.ink, 'center', 700);
   // framed sketch of the lighthouse
   fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
   paperSheet(ctx, 270, 216, 82, 88);
@@ -305,16 +308,14 @@ export function drawScheduleCard(ctx, x, y, w, h, closeUp, codes) {
   // drops its duplicate title and gives the three count lines the room.
   if (closeUp) {
     text(ctx, 'OLD BELL', x + w / 2, y + h * 0.14, 34, PALETTE.ink, 'center', 700);
-    text(ctx, 'fog signal', x + w / 2, y + h * 0.26, 20, '#6b5230', 'center');
-  } else {
-    text(ctx, 'fog signal', x + w / 2, y + h * 0.16, 13, '#6b5230', 'center');
+    text(ctx, 'fog signal', x + w / 2, y + h * 0.26, 23, '#6b5230', 'center');
   }
   const [long, short, bells] = codes.horn;
   const lines = closeUp
     ? [`${long} long blasts`, `${short} short blasts`, `${bells} bells`]
     : [`${long} long`, `${short} short`, `${bells} bells`];
   lines.forEach((line, i) => {
-    text(ctx, line, x + w / 2, y + h * (closeUp ? 0.44 + i * 0.19 : 0.38 + i * 0.21), closeUp ? 30 : 20, '#4a3a22', 'center', 700);
+    text(ctx, line, x + w / 2, y + h * (closeUp ? 0.44 + i * 0.19 : 0.30 + i * 0.24), closeUp ? 30 : 20, '#4a3a22', 'center', 700);
   });
 }
 
@@ -579,8 +580,8 @@ function drawDoor(ctx, state) {
   // hung fully on the door so it never straddles the cabinet edge
   if (!state.opened.rustyKey) {
     ctx.strokeStyle = '#454e55'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(1228, 238); ctx.quadraticCurveTo(1228, 256, 1218, 258); ctx.stroke();
-    drawItemIcon(ctx, 'rustyKey', 1228, 280, 1.45);
+    ctx.beginPath(); ctx.moveTo(1166, 222); ctx.quadraticCurveTo(1166, 240, 1156, 242); ctx.stroke();
+    drawItemIcon(ctx, 'rustyKey', 1166, 264, 1.45);
   }
 }
 
@@ -602,7 +603,7 @@ function drawPedestal(ctx, state) {
   ctx.beginPath(); ctx.ellipse(640, 472, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#c9973f';
   ctx.beginPath(); ctx.ellipse(640, 464, 148, 26, 0, 0, Math.PI * 2); ctx.fill();
-  drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1, false);
+  drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1, true);
   if (state.beacon.oiled && !state.beacon.lit) {
     // fresh oil glistens on the pedestal collar, waiting for a match
     ctx.fillStyle = 'rgba(255,214,120,0.55)';
@@ -657,6 +658,17 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
           radius * 0.17, '#f7ecd2', 'center', 700, 'Verdana, sans-serif');
       }
     }
+    // grip handle on each ring so it reads as a dial you turn, not a target
+    const ha = -Math.PI / 2 + (notches[i] - 1) * Math.PI / 2 + Math.PI / 4;
+    const hx2 = cx + Math.cos(ha) * r;
+    const hy2 = cy + Math.sin(ha) * r;
+    ctx.strokeStyle = '#33230a'; ctx.lineWidth = Math.max(3, width * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ha) * (r - width * 0.55), cy + Math.sin(ha) * (r - width * 0.55));
+    ctx.lineTo(cx + Math.cos(ha) * (r + width * 0.55), cy + Math.sin(ha) * (r + width * 0.55));
+    ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = '#e3b65c'; ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx2, hy2, width * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     // brass marker on the chosen notch
     const a = -Math.PI / 2 + (notches[i] - 1) * Math.PI / 2;
     const mx = cx + Math.cos(a) * r;
@@ -687,23 +699,23 @@ function drawLamp(ctx, state) {
   shade.addColorStop(0, '#1c3a3c'); shade.addColorStop(0.5, '#37706f'); shade.addColorStop(1, '#16302f');
   ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.moveTo(cx - 19, 110); ctx.lineTo(cx + 19, 110); ctx.lineTo(cx + 60, 166); ctx.lineTo(cx - 60, 166);
+  ctx.moveTo(cx - 22, 106); ctx.lineTo(cx + 22, 106); ctx.lineTo(cx + 76, 172); ctx.lineTo(cx - 76, 172);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#0f2222'; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,224,160,0.85)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(cx - 60, 166); ctx.lineTo(cx + 60, 166); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 76, 172); ctx.lineTo(cx + 76, 172); ctx.stroke();
   // glass chimney + flame, larger so the light source reads at thumbnail size
   const f = flicker(state.frame) * (0.45 + lightLevel(state.oil) * 0.55) * (1 - state.gustStrength * 0.18);
-  fillRR(ctx, cx - 21, 162, 42, 50, 14, 'rgba(255,214,140,0.30)', 'rgba(255,224,160,0.5)', 1.6);
-  const flame = ctx.createRadialGradient(cx, 192, 2, cx, 192, 26 * f);
+  fillRR(ctx, cx - 25, 168, 50, 54, 15, 'rgba(255,214,140,0.30)', 'rgba(255,224,160,0.5)', 1.6);
+  const flame = ctx.createRadialGradient(cx, 198, 2, cx, 198, 32 * f);
   flame.addColorStop(0, '#fff6d8');
   flame.addColorStop(0.45, '#ffc85e');
   flame.addColorStop(1, 'rgba(255,140,40,0)');
   ctx.fillStyle = flame;
-  ctx.beginPath(); ctx.ellipse(cx, 190, 14 * f, 24 * f, Math.sin(state.frame * 0.07) * 0.08, 0, Math.PI * 2); ctx.fill();
-  fillRR(ctx, cx - 27, 208, 54, 16, 6, '#8a6420', '#5e4212', 2);
+  ctx.beginPath(); ctx.ellipse(cx, 196, 17 * f, 29 * f, Math.sin(state.frame * 0.07) * 0.08, 0, Math.PI * 2); ctx.fill();
+  fillRR(ctx, cx - 32, 218, 64, 17, 6, '#8a6420', '#5e4212', 2);
   ctx.fillStyle = PALETTE.brass;
-  ctx.beginPath(); ctx.arc(cx + 34, 216, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + 40, 226, 7, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawLightMask(ctx, state) {
@@ -711,22 +723,22 @@ function drawLightMask(ctx, state) {
   const f = flicker(state.frame) * (0.55 + level * 0.45) * (1 - state.gustStrength * 0.12);
   // visible warm cone falling from the lamp shade toward the pedestal
   const cone = ctx.createLinearGradient(0, 166, 0, 486);
-  cone.addColorStop(0, `rgba(255,206,110,${0.20 * f * level})`);
+  cone.addColorStop(0, `rgba(255,206,110,${0.30 * f * level})`);
   cone.addColorStop(1, 'rgba(255,190,90,0)');
   ctx.fillStyle = cone;
   ctx.beginPath();
-  ctx.moveTo(536, 168); ctx.lineTo(644, 168); ctx.lineTo(782, 486); ctx.lineTo(398, 486);
+  ctx.moveTo(520, 174); ctx.lineTo(660, 174); ctx.lineTo(782, 486); ctx.lineTo(398, 486);
   ctx.closePath(); ctx.fill();
   // warm pool of lamplight; edges fall off but the playfield stays readable
   const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, (430 + 330 * level) * f);
-  glow.addColorStop(0, `rgba(255,196,96,${0.34 * level})`);
+  glow.addColorStop(0, `rgba(255,196,96,${0.44 * level})`);
   glow.addColorStop(0.45, `rgba(255,176,80,${0.14 * level})`);
   glow.addColorStop(1, `rgba(10,14,24,${0.42 + (1 - level) * 0.3})`);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 56, 1280, 592);
   const vig = ctx.createRadialGradient(640, 350, 420, 640, 350, 900);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(4,8,14,0.5)');
+  vig.addColorStop(1, 'rgba(4,8,14,0.62)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 56, 1280, 592);
 }
@@ -761,14 +773,18 @@ function drawBanner(ctx, state) {
   ctx.fillRect(0, 0, 1280, 56);
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
-  text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
+  text(ctx, "THE KEEPER'S NIGHT", 22, 23, 23, '#f7ecd2', 'left', 700);
+  // Honest scope, prominent: locks, clues, hotspots, systems, one room.
+  text(ctx, `3 LOCKS · 9 CLUES · ${ALL_HOTSPOTS.length} HOTSPOTS · 7 SYSTEMS · 1 ROOM`,
+    22, 45, 13.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
   // The current objective lives in the banner strip, never over the room.
   if (state.mode !== 'win') {
-    text(ctx, `Objective: ${objectiveShort(state)}`, 308, 29, 16, '#ffd982', 'left', 700, 'Verdana, sans-serif');
+    text(ctx, `Objective: ${objectiveShort(state)}`, 442, 24, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
+    text(ctx, `NIGHT SEED #${state.seed} · CODES RE-DEALT`, 442, 45, 13.5, '#9fd8c9', 'left', 700, 'Verdana, sans-serif');
   }
-  drawGauge(ctx, 700, 'OIL', state.oil,
+  drawGauge(ctx, 712, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
-  drawGauge(ctx, 852, 'TIDE', state.tide, '#5aa7c9',
+  drawGauge(ctx, 856, 'TIDE', state.tide, '#5aa7c9',
     `${Math.round(state.tide)}% ${tideWord(state.tide)}`);
   const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
   locks.forEach((open, i) => {
@@ -847,14 +863,13 @@ function drawInventoryBar(ctx, state) {
   ctx.fillRect(0, 648, 1280, 72);
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 648, 1280, 2);
-  text(ctx, 'INVENTORY', 26, 676, 17, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
-  text(ctx, 'click item, then target', 26, 700, 13.5, '#b8a888', 'left', 400);
+  text(ctx, 'INVENTORY', 26, 688, 19, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
   for (let i = 0; i < 8; i++) {
     const x = SLOT.x + i * (SLOT.size + SLOT.gap);
     const itemId = state.inventory[i];
     const selected = itemId && itemId === state.selectedItem;
     // slot number in the strip above the slot, outside the icon area
-    text(ctx, String(i + 1), x + SLOT.size / 2, SLOT.y - 7, 12, 'rgba(232,217,174,0.85)', 'center', 700, 'Verdana, sans-serif');
+    text(ctx, String(i + 1), x + SLOT.size / 2, SLOT.y - 7, 13.5, 'rgba(232,217,174,0.85)', 'center', 700, 'Verdana, sans-serif');
     fillRR(ctx, x, SLOT.y, SLOT.size, SLOT.size, 9,
       selected ? '#5a4218' : 'rgba(247,236,210,0.09)',
       selected ? '#ffd982' : 'rgba(201,151,63,0.55)', selected ? 3 : 1.8);
@@ -954,15 +969,15 @@ export function drawItemIcon(ctx, itemId, cx, cy, s = 1) {
 // finger-writing: the room's second hidden-in-plain-sight clue.
 function drawCondensation(ctx, state, x, y, w, h) {
   const wipe = state.condensation;
-  const cx = x + 60;
-  const cy = y + 186;
+  const cx = x + 52;
+  const cy = y + 198;
   if (wipe < 1) {
     const mist = ctx.createRadialGradient(cx, cy, 8, cx, cy, 66);
     mist.addColorStop(0, `rgba(222,238,244,${0.52 * (1 - wipe)})`);
     mist.addColorStop(0.75, `rgba(205,228,238,${0.34 * (1 - wipe)})`);
     mist.addColorStop(1, 'rgba(205,228,238,0)');
     ctx.fillStyle = mist;
-    ctx.beginPath(); ctx.ellipse(cx, cy, 56, 64, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, cy, 46, 52, 0.12, 0, Math.PI * 2); ctx.fill();
     // drip trails running out of the patch
     ctx.strokeStyle = `rgba(215,235,242,${0.4 * (1 - wipe)})`;
     ctx.lineWidth = 2.4;
@@ -1053,7 +1068,7 @@ function drawCat(ctx, state) {
     ctx.fillStyle = coat;
   }
   // head: turns toward the horn when startled, up at the lamp when it dies
-  const headX = mood === 'startle' ? 14 : mood === 'lampWatch' ? 8 : 2;
+  const headX = mood === 'startle' ? 14 : mood === 'lampWatch' ? 8 : 9;
   const headY = mood === 'sleep' ? -58 : -84;
   ctx.save();
   ctx.translate(headX, headY);
@@ -1093,7 +1108,7 @@ function drawCat(ctx, state) {
   ctx.fillStyle = cream;
   ctx.beginPath(); ctx.ellipse(0, 11, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
   // eyes by mood
-  const pupilDx = mood === 'startle' ? 3.4 : mood === 'lampWatch' ? 3 : 0;
+  const pupilDx = mood === 'startle' ? 3.4 : mood === 'lampWatch' ? 3 : 2.6;
   const pupilDy = mood === 'lampWatch' ? -3 : 0;
   for (const side of [-1, 1]) {
     const ex = side * 11;

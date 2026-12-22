@@ -82,8 +82,21 @@ export function ringAt(x, y) {
 
 export function drawOverlay(ctx, state) {
   if (state.mode === 'explore') return;
-  ctx.fillStyle = 'rgba(7,11,17,0.58)';
+  ctx.fillStyle = 'rgba(7,11,17,0.82)';
   ctx.fillRect(0, 56, 1280, 592);
+  if (state.beacon.lit && state.mode !== 'win') {
+    // beacon light spilling gold around the panel: the final moment
+    const spill = ctx.createRadialGradient(640, 120, 40, 640, 200, 560);
+    spill.addColorStop(0, 'rgba(255,214,110,0.5)');
+    spill.addColorStop(0.55, 'rgba(255,180,70,0.16)');
+    spill.addColorStop(1, 'rgba(255,160,50,0)');
+    ctx.fillStyle = spill;
+    ctx.fillRect(0, 56, 1280, 592);
+    ctx.fillStyle = 'rgba(255,226,150,0.20)';
+    ctx.beginPath();
+    ctx.moveTo(700, 56); ctx.lineTo(790, 56); ctx.lineTo(940, 648); ctx.lineTo(550, 648);
+    ctx.closePath(); ctx.fill();
+  }
   if (state.mode === 'win') return drawWin(ctx, state);
   if (state.mode === 'hint') return drawHint(ctx, state);
   drawPanel(ctx, state);
@@ -141,10 +154,15 @@ function drawProgressStrip(ctx, state, p) {
     text(ctx, open ? '✓' : String(i + 1), cx, y + 1, 11.5, '#ffffff', 'center', 700, 'Verdana, sans-serif');
   });
   const { found, total } = clueProgress(state);
-  text(ctx, `CLUES ${found}/${total}`, 640 + 2, y + 1, 15, '#e3b65c', 'center', 700, 'Verdana, sans-serif');
+  text(ctx, `CLUES ${found}/${total}`, 640 - 6, y + 1, 16.5, '#e3b65c', 'center', 700, 'Verdana, sans-serif');
   for (let i = 0; i < total; i++) {
     ctx.fillStyle = i < found ? PALETTE.green : 'rgba(247,236,210,0.22)';
-    ctx.beginPath(); ctx.arc(640 + 56 + i * 15, y, 4.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(640 + 52 + i * 16, y, 5.6, 0, Math.PI * 2); ctx.fill();
+  }
+  // depth on every panel: medals earned + the night seed that dealt the codes
+  if (p.w >= 560) {
+    text(ctx, `★ ${medalCount(state)}/${MEDALS.length} · #${state.seed}`,
+      p.x + p.w - 36, y + 1, 14.5, '#ffd982', 'right', 700, 'Verdana, sans-serif');
   }
 }
 
@@ -157,6 +175,34 @@ function bodyLines(ctx, lines, y, size = 20, colour = '#e8d9ae') {
   lines.forEach((line, i) => text(ctx, line, 640, y + i * (size + 11), size, colour, 'center'));
 }
 
+
+// Deduction rail beside the tide chart: the clue chain as lit nodes, so the
+// journal's depth is visible in the close-up shot itself.
+function drawDeductionRail(ctx, state, x, y) {
+  const nodes = [
+    ['logbook', 'Logbook'], ['tideChart', 'Tide tick'], ['windowWriting', 'Window'],
+    ['sketch', 'Sketch'], ['barometer', 'Barometer'], ['clock', 'Clock'],
+    ['tornNote', 'Torn note'], ['scheduleCard', 'Schedule'], ['signalCard', 'Signal'],
+  ];
+  text(ctx, 'DEDUCTION', x + 66, y + 6, 17, '#ffd982', 'center', 700, 'Verdana, sans-serif');
+  text(ctx, `SEED #${state.seed}`, x + 66, y + 30, 14, '#9fd8c9', 'center', 700, 'Verdana, sans-serif');
+  nodes.forEach(([id, label], i) => {
+    const ny = y + 62 + i * 34;
+    const lit = Boolean(state.seen[id]);
+    if (i > 0) {
+      ctx.strokeStyle = lit ? 'rgba(255,217,130,0.9)' : 'rgba(247,236,210,0.25)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + 16, ny - 34 + 11); ctx.lineTo(x + 16, ny - 11); ctx.stroke();
+    }
+    ctx.fillStyle = lit ? '#ffd982' : 'rgba(247,236,210,0.18)';
+    ctx.strokeStyle = lit ? '#8a6420' : 'rgba(201,151,63,0.5)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(x + 16, ny, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (lit) text(ctx, '✓', x + 16, ny + 1, 13, '#33230a', 'center', 700, 'Verdana, sans-serif');
+    text(ctx, label, x + 38, ny + 1, 16.5, lit ? '#f7ecd2' : 'rgba(232,217,174,0.45)', 'left', lit ? 700 : 400);
+  });
+}
+
 function drawInspect(ctx, state) {
   switch (state.overlay) {
     case 'journal':
@@ -164,7 +210,8 @@ function drawInspect(ctx, state) {
       break;
     case 'tideChart':
       panelTitle(ctx, 'TIDE CHART', 'One row carries a faint pencil tick.');
-      drawTideChart(ctx, 452, 182, 376, 356, true, 1, state.codes);
+      drawTideChart(ctx, 398, 182, 340, 356, true, 1, state.codes);
+      drawDeductionRail(ctx, state, 766, 182);
       break;
     case 'scheduleCard':
       panelTitle(ctx, 'SCHEDULE CARD', 'Taped beside Old Bell, in Ansel\'s hand.');
@@ -461,12 +508,12 @@ function drawDial(ctx, state) {
         text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 21, '#ffffff', 'center', 700, 'Verdana, sans-serif');
       }
     }
-    text(ctx, `attempts ${state.locks.drawer.attempts} · wrong tries cost nothing`, 640, 532, 15.5, '#a8936a', 'center');
+    text(ctx, `attempts ${state.locks.drawer.attempts} · wrong tries cost nothing`, 640, 532, 17, '#cbb98a', 'center');
   }
   if (state.overlay === 'hornBox') {
     panelTitle(ctx, 'LOCK 2 · KEYPAD', 'Old Bell keeps count: long, then short, then bells.');
     drawKeypad(ctx, 490, 186, 300, 330, state.locks.hornBox.entry, 1.1);
-    text(ctx, `attempts ${state.locks.hornBox.attempts} · C clears · ↵ submits`, 640, 536, 15.5, '#a8936a', 'center');
+    text(ctx, `attempts ${state.locks.hornBox.attempts} · C clears · ↵ submits`, 640, 536, 17, '#cbb98a', 'center');
   }
   if (state.overlay === 'rings') {
     panelTitle(ctx, 'LOCK 3 · HATCH RINGS', 'Click a ring to turn its marker to the next notch.');

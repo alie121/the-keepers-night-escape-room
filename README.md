@@ -4,7 +4,7 @@
 
 # The Keeper's Night
 
-A one-room lighthouse escape room: **3 locks · 9 clues · 16 hotspots · 7 systems · 1 room**.
+A one-room lighthouse escape room: **3 locks · 9 clues · 17 hotspots · 7 systems · 1 room**.
 The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
 is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
 keypad, and a coloured ring dial — set the hatch rings from the signal card, oil the
@@ -38,7 +38,8 @@ python3 -m http.server --directory game 8000
   **Play Again**, and the next seed changes the tide-chart tick, the schedule-card
   counts and the signal-card flashes — read the room again. Medals persist across
   nights for the session; nothing is stored on disk.
-- **Moth the cat** sits on the rug. She crouches in gusts, startles at Old Bell,
+- **Ansel the keeper** stands in the foreground with his lantern, watching the
+  hatch; click him for a keeper's word on the room. **Moth the cat** sits on the rug. She crouches in gusts, startles at Old Bell,
   watches a dying lamp and sleeps when the night is calm. Click her to say hello.
   And the storm window is misted over — click it to wipe the condensation clear.
 - **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
