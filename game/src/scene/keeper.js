@@ -67,26 +67,49 @@ export function drawKeeper(ctx, state) {
   ctx.quadraticCurveTo(1160, 472, 1153 + sway, 644);
   ctx.stroke();
 
-  // extended arm carrying the lantern out toward the ring dial
+  // coat pocket + brass buttons down the storm flap
+  fillRR(ctx, 1226, 548 + breathe, 44, 36, 5, 'rgba(160,104,8,0.55)', 'rgba(122,74,6,0.8)', 2.6);
+  ctx.beginPath(); ctx.moveTo(1226, 560 + breathe); ctx.lineTo(1270, 560 + breathe); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = '#e3b65c'; ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(1246, 452 + i * 42 + breathe, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  // forearm truly extended: shoulder -> elbow -> hand held out toward the
+  // ring dial, lantern raised clear of the keypad, glow thrown left
+  const handX = 1126 + sway * 0.6;
+  const handY = 414 + breathe * 0.5;
+  const throwGlow = ctx.createRadialGradient(handX, handY + 48, 10, handX - 90, handY + 52, 240);
+  throwGlow.addColorStop(0, 'rgba(255,206,110,0.34)');
+  throwGlow.addColorStop(1, 'rgba(255,180,70,0)');
+  ctx.fillStyle = throwGlow;
+  ctx.beginPath(); ctx.ellipse(handX - 80, handY + 52, 240, 120, -0.08, 0, Math.PI * 2); ctx.fill();
+  // dark outline pass first so the sleeve separates from coat and cabinet
+  ctx.strokeStyle = '#6e4406';
+  ctx.lineWidth = 40; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1214, 438 + breathe); ctx.quadraticCurveTo(1164, 472, 1150, 468); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1156, 470); ctx.quadraticCurveTo(1136, 442, handX + 2, handY + 4); ctx.stroke();
   ctx.strokeStyle = '#d98f0e';
-  ctx.lineWidth = 30;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(1198, 448 + breathe);
-  ctx.quadraticCurveTo(1166, 486, 1146, 508);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,226,150,0.75)';
+  ctx.lineWidth = 32;
+  ctx.beginPath(); ctx.moveTo(1214, 438 + breathe); ctx.quadraticCurveTo(1164, 472, 1150, 468); ctx.stroke();
+  ctx.strokeStyle = '#f0ac22';
+  ctx.lineWidth = 25;
+  ctx.beginPath(); ctx.moveTo(1156, 470); ctx.quadraticCurveTo(1136, 442, handX + 2, handY + 4); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,232,170,0.9)';
   ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(1194, 436 + breathe);
-  ctx.quadraticCurveTo(1164, 472, 1148, 494);
-  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1206, 426 + breathe); ctx.quadraticCurveTo(1166, 456, 1152, 454); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1154, 456); ctx.quadraticCurveTo(1138, 434, handX + 6, handY - 6); ctx.stroke();
+  // cuff + fingers wrapped over the lantern bail, readable at thumbnail size
+  ctx.strokeStyle = '#8a5a08'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(handX + 22, handY + 10); ctx.lineTo(handX + 10, handY - 4); ctx.stroke();
   ctx.lineCap = 'butt';
-  // hand on the lantern bail
-  ctx.fillStyle = '#d9a06b';
-  ctx.strokeStyle = outline; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(1144, 510, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  drawLantern(ctx, 1142 + sway * 0.6, 512, state);
+  ctx.fillStyle = '#e0aa72';
+  ctx.strokeStyle = outline; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(handX, handY, 15, 12, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(122,74,40,0.85)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(handX - 8 + i * 7, handY - 9); ctx.quadraticCurveTo(handX - 6 + i * 7, handY + 2, handX - 9 + i * 7, handY + 8); ctx.stroke();
+  }
+  drawLantern(ctx, handX, handY + 2, state);
 
   // red scarf: band at the throat, tail streaming in the gust
   ctx.fillStyle = '#c22e22';
@@ -104,6 +127,11 @@ export function drawKeeper(ctx, state) {
   ctx.quadraticCurveTo(1214, 452, 1224, 420 + breathe);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
+  // scarf knot at the throat
+  ctx.fillStyle = '#a8241a'; ctx.strokeStyle = '#6e130d'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(1212, 416 + breathe, 15, 12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,180,150,0.6)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(1202, 410 + breathe); ctx.quadraticCurveTo(1212, 404 + breathe, 1222, 412 + breathe); ctx.stroke();
   drawHead(ctx, breathe);
 }
 
@@ -135,6 +163,11 @@ function drawHead(ctx, breathe) {
   ctx.beginPath();
   ctx.moveTo(hx - 30, hy - 2); ctx.lineTo(hx - 44, hy + 10); ctx.lineTo(hx - 29, hy + 15);
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#8a5a34';
+  ctx.beginPath(); ctx.arc(hx - 36, hy + 11, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,50,30,0.8)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx - 24, hy + 26); ctx.quadraticCurveTo(hx - 14, hy + 30, hx - 4, hy + 27); ctx.stroke();
+  ctx.lineCap = 'butt';
   // weathered cheek + ear
   ctx.fillStyle = 'rgba(192,110,70,0.45)';
   ctx.beginPath(); ctx.ellipse(hx - 16, hy + 12, 11, 8, 0, 0, Math.PI * 2); ctx.fill();

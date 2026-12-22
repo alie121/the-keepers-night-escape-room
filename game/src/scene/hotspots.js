@@ -19,7 +19,7 @@ export const HOTSPOTS = [
   // Ansel himself, foreground right; after the door so he wins its clicks
   { id: 'keeper', name: 'Ansel the keeper', polygon: rect(1148, 296, 132, 352), actions: ['examine'], state: 'open' },
   // after the keeper record so the small key wins hit-testing beside his hat
-  { id: 'rustyKey', name: 'Rusty key', polygon: rect(1138, 232, 56, 68), actions: ['take'], state: 'closed' },
+  { id: 'rustyKey', name: 'Rusty key', polygon: rect(1206, 202, 60, 76), actions: ['take'], state: 'closed' },
   { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
   { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },

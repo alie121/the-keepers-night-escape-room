@@ -120,7 +120,7 @@ function drawWindow(ctx, state) {
   ctx.fillRect(x, y, w, h);
   // moon behind cloud, with a halo
   const halo = ctx.createRadialGradient(x + 112, y + 52, 8, x + 112, y + 52, 62);
-  halo.addColorStop(0, 'rgba(246,242,214,0.55)');
+  halo.addColorStop(0, 'rgba(246,242,214,0.8)');
   halo.addColorStop(1, 'rgba(246,242,214,0)');
   ctx.fillStyle = halo;
   ctx.fillRect(x + 40, y - 10, 144, 130);
@@ -155,8 +155,8 @@ function drawWindow(ctx, state) {
   ctx.beginPath();
   ctx.moveTo(x + w, y + h); ctx.lineTo(x + w - 40, y + 206); ctx.lineTo(x + w - 78, y + h); ctx.closePath(); ctx.fill();
   // rain streaks on the glass, seeded so they crawl deterministically
-  ctx.strokeStyle = 'rgba(200,226,240,0.5)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(210,234,248,0.72)';
+  ctx.lineWidth = 2.1;
   for (let i = 0; i < 42; i++) {
     const rx = x + seeded(i * 3 + 5) * w;
     const speed = 1.1 + seeded(i + 40) * 1.6;
@@ -195,7 +195,7 @@ function drawWallProps(ctx, state) {
   const needle = Math.PI * 0.75 + (0.22 - stormPhase(state, state.gustStrength) * 0.18) * Math.PI * 1.5 + Math.sin(state.frame * 0.05) * 0.012 * (1 + state.gustStrength * 4);
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(needle) * 27, by + Math.sin(needle) * 27); ctx.stroke();
-  text(ctx, 'STORM', bx, by + 25, 11.5, PALETTE.ink, 'center', 700);
+  text(ctx, 'STORM', bx, by + 25, 13, PALETTE.ink, 'center', 700);
   // framed sketch of the lighthouse
   fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
   paperSheet(ctx, 270, 216, 82, 88);
@@ -263,7 +263,7 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
   paperSheet(ctx, x, y, w, h, closeUp ? 0 : -0.012);
   const pad = w * 0.09;
   text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 17, PALETTE.ink, 'center', 700);
-  text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 12, '#6b5230', 'center', 400);
+  text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 13, '#6b5230', 'center', 400);
   // Rows are dealt by the night seed; the ticked row states the dial code.
   const rows = codes.tideRows.map(([tide, hour], i) => [`Night ${i + 1}`, `Tide ${tide}`, `Hour ${hour}`]);
   const ticked = codes.drawer[0] - 1;
@@ -373,6 +373,9 @@ function drawHatchAndChain(ctx, state) {
   ctx.strokeStyle = PALETTE.brass;
   ctx.lineWidth = 6;
   ctx.beginPath(); ctx.arc(770 + sway, 440, 15, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(762 + sway, 452); ctx.quadraticCurveTo(736, 462, 722, 478); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(728, 470, 6, 9, 0.7, 0, Math.PI * 2); ctx.stroke();
   plaque(ctx, 716, 326, 'PULL', 14);
 }
 
@@ -579,9 +582,11 @@ function drawDoor(ctx, state) {
   // rusty key on its hook by the door (the red herring), until taken;
   // hung fully on the door so it never straddles the cabinet edge
   if (!state.opened.rustyKey) {
-    ctx.strokeStyle = '#454e55'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(1166, 222); ctx.quadraticCurveTo(1166, 240, 1156, 242); ctx.stroke();
-    drawItemIcon(ctx, 'rustyKey', 1166, 264, 1.45);
+    ctx.strokeStyle = '#454e55'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(1226, 196); ctx.quadraticCurveTo(1226, 216, 1214, 218); ctx.stroke();
+    ctx.fillStyle = '#454e55';
+    ctx.beginPath(); ctx.arc(1226, 194, 5, 0, Math.PI * 2); ctx.fill();
+    drawItemIcon(ctx, 'rustyKey', 1226, 242, 1.55);
   }
 }
 
@@ -636,6 +641,22 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
   ctx.beginPath(); ctx.arc(cx, cy, radius * 1.1, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(cx, cy, radius * 1.1, 0, Math.PI * 2); ctx.stroke();
+  // brass frame bolts + dark spokes behind the rings: a machine, not a target
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    ctx.fillStyle = '#e3b65c'; ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * radius * 1.04, cy + Math.sin(a) * radius * 1.04, radius * 0.045, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(16,10,5,0.85)';
+  ctx.lineWidth = radius * 0.09; ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * radius * 0.18, cy + Math.sin(a) * radius * 0.18);
+    ctx.lineTo(cx + Math.cos(a) * radius * 1.02, cy + Math.sin(a) * radius * 1.02);
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
   const radii = [radius * 0.88, radius * 0.63, radius * 0.38];
   const width = radius * 0.2;
   radii.forEach((r, i) => {
@@ -686,6 +707,20 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
   ctx.beginPath(); ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2); ctx.stroke();
+  // gear teeth + keyhole in the hub
+  ctx.fillStyle = '#8a6420';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+    ctx.fillRect(radius * 0.19, -radius * 0.035, radius * 0.07, radius * 0.07);
+    ctx.restore();
+  }
+  ctx.fillStyle = '#2a1d12';
+  ctx.beginPath(); ctx.arc(cx, cy - radius * 0.04, radius * 0.055, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - radius * 0.045, cy + radius * 0.1); ctx.lineTo(cx + radius * 0.045, cy + radius * 0.1);
+  ctx.lineTo(cx + radius * 0.02, cy - radius * 0.02); ctx.lineTo(cx - radius * 0.02, cy - radius * 0.02);
+  ctx.closePath(); ctx.fill();
 }
 
 function drawLamp(ctx, state) {
@@ -723,7 +758,7 @@ function drawLightMask(ctx, state) {
   const f = flicker(state.frame) * (0.55 + level * 0.45) * (1 - state.gustStrength * 0.12);
   // visible warm cone falling from the lamp shade toward the pedestal
   const cone = ctx.createLinearGradient(0, 166, 0, 486);
-  cone.addColorStop(0, `rgba(255,206,110,${0.30 * f * level})`);
+  cone.addColorStop(0, `rgba(255,206,110,${0.42 * f * level})`);
   cone.addColorStop(1, 'rgba(255,190,90,0)');
   ctx.fillStyle = cone;
   ctx.beginPath();
@@ -782,6 +817,8 @@ function drawBanner(ctx, state) {
     text(ctx, `Objective: ${objectiveShort(state)}`, 442, 24, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
     text(ctx, `NIGHT SEED #${state.seed} · CODES RE-DEALT`, 442, 45, 13.5, '#9fd8c9', 'left', 700, 'Verdana, sans-serif');
   }
+  ctx.strokeStyle = 'rgba(201,151,63,0.45)'; ctx.lineWidth = 1.6;
+  for (const dx of [428, 698, 1046]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
   drawGauge(ctx, 712, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
   drawGauge(ctx, 856, 'TIDE', state.tide, '#5aa7c9',
@@ -869,7 +906,7 @@ function drawInventoryBar(ctx, state) {
     const itemId = state.inventory[i];
     const selected = itemId && itemId === state.selectedItem;
     // slot number in the strip above the slot, outside the icon area
-    text(ctx, String(i + 1), x + SLOT.size / 2, SLOT.y - 7, 13.5, 'rgba(232,217,174,0.85)', 'center', 700, 'Verdana, sans-serif');
+    text(ctx, String(i + 1), x + SLOT.size / 2, SLOT.y - 7, 15, 'rgba(232,217,174,0.85)', 'center', 700, 'Verdana, sans-serif');
     fillRR(ctx, x, SLOT.y, SLOT.size, SLOT.size, 9,
       selected ? '#5a4218' : 'rgba(247,236,210,0.09)',
       selected ? '#ffd982' : 'rgba(201,151,63,0.55)', selected ? 3 : 1.8);
@@ -888,7 +925,7 @@ function drawInventoryBar(ctx, state) {
     });
   } else if (state.selectedItem) {
     text(ctx, ITEMS[state.selectedItem].name, 1012, 676, 18, '#ffd982', 'center', 700);
-    text(ctx, ITEMS[state.selectedItem].blurb, 1012, 700, 13.5, '#b8a888', 'center');
+    text(ctx, ITEMS[state.selectedItem].blurb, 1012, 700, 14.5, '#b8a888', 'center');
   }
   fillRR(ctx, JOURNAL_BTN.x, JOURNAL_BTN.y, JOURNAL_BTN.w, JOURNAL_BTN.h, 9,
     state.overlay === 'journal' ? '#5a4218' : '#2e5a5c', PALETTE.brass, 2);
@@ -1068,7 +1105,7 @@ function drawCat(ctx, state) {
     ctx.fillStyle = coat;
   }
   // head: turns toward the horn when startled, up at the lamp when it dies
-  const headX = mood === 'startle' ? 14 : mood === 'lampWatch' ? 8 : 9;
+  const headX = mood === 'startle' ? 15 : mood === 'lampWatch' ? 10 : 12;
   const headY = mood === 'sleep' ? -58 : -84;
   ctx.save();
   ctx.translate(headX, headY);
@@ -1108,7 +1145,7 @@ function drawCat(ctx, state) {
   ctx.fillStyle = cream;
   ctx.beginPath(); ctx.ellipse(0, 11, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
   // eyes by mood
-  const pupilDx = mood === 'startle' ? 3.4 : mood === 'lampWatch' ? 3 : 2.6;
+  const pupilDx = mood === 'startle' ? 3.6 : mood === 'lampWatch' ? 3.2 : 4.1;
   const pupilDy = mood === 'lampWatch' ? -3 : 0;
   for (const side of [-1, 1]) {
     const ex = side * 11;
