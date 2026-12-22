@@ -5,7 +5,6 @@ import { PALETTE, rr, fillRR, seeded, woodGrain, paperSheet, plaque, text } from
 import { HOTSPOTS, boundsOf } from './hotspots.js';
 import { ITEMS } from '../items/inventory.js';
 import { drawOverlay } from '../ui/overlays.js';
-import { clueProgress } from '../puzzles/clueGraph.js';
 import { lightLevel, clueVisibility, OIL_LOW } from '../systems/oilLamp.js';
 import { stormPhase, tideWord } from '../systems/tideStorm.js';
 import { objectiveShort } from '../systems/objectives.js';
@@ -39,7 +38,6 @@ export function render(ctx, state) {
   drawBanner(ctx, state);
   drawInventoryBar(ctx, state);
   drawOverlay(ctx, state);
-  drawObjective(ctx, state);
   drawMessage(ctx, state);
 }
 
@@ -758,13 +756,14 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
   text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
-  drawGauge(ctx, 652, 'OIL', state.oil,
+  // The current objective lives in the banner strip, never over the room.
+  if (state.mode !== 'win') {
+    text(ctx, `Objective: ${objectiveShort(state)}`, 308, 29, 16, '#ffd982', 'left', 700, 'Verdana, sans-serif');
+  }
+  drawGauge(ctx, 700, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
-  drawGauge(ctx, 796, 'TIDE', state.tide, '#5aa7c9',
+  drawGauge(ctx, 852, 'TIDE', state.tide, '#5aa7c9',
     `${Math.round(state.tide)}% ${tideWord(state.tide)}`);
-  const clues = clueProgress(state);
-  fillRR(ctx, 940, 11, 112, 34, 9, 'rgba(247,236,210,0.08)', 'rgba(201,151,63,0.8)', 1.8);
-  text(ctx, `CLUES ${clues.found}/${clues.total}`, 996, 29, 16, '#ffd982', 'center', 700, 'Verdana, sans-serif');
   const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
   locks.forEach((open, i) => {
     const cx = 1084 + i * 52;
@@ -792,16 +791,6 @@ function drawHornPulses(ctx, state) {
   }
 }
 
-// The current objective, always visible under the banner, clear of the room.
-function drawObjective(ctx, state) {
-  if (state.mode === 'win') return;
-  const label = `OBJECTIVE · ${objectiveShort(state)}`;
-  ctx.font = "700 16px Verdana, sans-serif";
-  const w = ctx.measureText(label).width + 34;
-  fillRR(ctx, 16, 62, w, 30, 9, 'rgba(20,26,34,0.88)', 'rgba(201,151,63,0.85)', 1.8);
-  text(ctx, label, 16 + w / 2, 78, 16, '#ffd982', 'center', 700, 'Verdana, sans-serif');
-}
-
 function drawGauge(ctx, x, label, value, colour, suffix) {
   text(ctx, label, x, 17, 14, '#cbb98a', 'left', 700, 'Verdana, sans-serif');
   text(ctx, suffix, x + 128, 17, 14, '#f7ecd2', 'right', 700, 'Verdana, sans-serif');
@@ -810,14 +799,34 @@ function drawGauge(ctx, x, label, value, colour, suffix) {
   if (w > 2) fillRR(ctx, x + 2, 32, w, 9, 4, colour);
 }
 
+// In dial mode the message sits in its own bar below the panel. In explore
+// mode it is drawn inside the inventory strip (see drawInventoryBar), never
+// over the room scene, the desk or the cat.
 function drawMessage(ctx, state) {
-  if (!state.message || (state.mode !== 'explore' && state.mode !== 'dial')) return;
+  if (!state.message || state.mode !== 'dial') return;
   ctx.font = "italic 600 19px Georgia, serif";
   const w = Math.min(600, ctx.measureText(state.message).width + 40);
-  const x = state.mode === 'dial' ? 640 - w / 2 : 20;
+  const x = 640 - w / 2;
   const y = 606;
   fillRR(ctx, x, y, w, 36, 10, 'rgba(20,14,8,0.92)', 'rgba(201,151,63,0.85)', 1.8);
   text(ctx, state.message, x + w / 2, y + 19, 18.5, '#f7ecd2', 'center', 600);
+}
+
+function wrapLines(ctx, str, maxWidth) {
+  const words = str.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const trial = line ? `${line} ${word}` : word;
+    if (ctx.measureText(trial).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = trial;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 3);
 }
 
 export const SLOT = { x: 196, y: 656, size: 56, gap: 10 };
@@ -844,10 +853,20 @@ function drawInventoryBar(ctx, state) {
     text(ctx, String(i + 1), x + 11, SLOT.y + 12, 12, 'rgba(232,217,174,0.75)', 'center', 700, 'Verdana, sans-serif');
     if (itemId) drawItemIcon(ctx, itemId, x + SLOT.size / 2, SLOT.y + SLOT.size / 2 + 2, 1);
   }
-  // selected item name / hint button on the right
-  if (state.selectedItem) {
-    text(ctx, ITEMS[state.selectedItem].name, 1028, 676, 18, '#ffd982', 'center', 700);
-    text(ctx, ITEMS[state.selectedItem].blurb, 1028, 700, 13.5, '#b8a888', 'center');
+  // Right zone of the strip: the current message while it is fresh, else the
+  // selected item's name and blurb. Nothing here sits over the room.
+  const messageFresh = state.message && state.mode === 'explore'
+    && (state.frozen || state.elapsedMs < state.messageUntil);
+  if (messageFresh) {
+    ctx.font = "italic 600 15.5px Georgia, serif";
+    const lines = wrapLines(ctx, state.message, 300);
+    const startY = 684 - (lines.length - 1) * 10;
+    lines.forEach((line, i) => {
+      text(ctx, line, 1012, startY + i * 20, 15.5, '#f7ecd2', 'center', 600);
+    });
+  } else if (state.selectedItem) {
+    text(ctx, ITEMS[state.selectedItem].name, 1012, 676, 18, '#ffd982', 'center', 700);
+    text(ctx, ITEMS[state.selectedItem].blurb, 1012, 700, 13.5, '#b8a888', 'center');
   }
   fillRR(ctx, JOURNAL_BTN.x, JOURNAL_BTN.y, JOURNAL_BTN.w, JOURNAL_BTN.h, 9,
     state.overlay === 'journal' ? '#5a4218' : '#2e5a5c', PALETTE.brass, 2);
