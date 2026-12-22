@@ -4,7 +4,7 @@
 
 # The Keeper's Night
 
-A one-room lighthouse escape room: **3 locks · 9 clues · 17 hotspots · 7 systems · 1 room**.
+A one-room lighthouse escape room: **3 locks · 9 clues · 16 hotspots · 7 systems · 1 room**.
 The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
 is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
 keypad, and a coloured ring dial — set the hatch rings from the signal card, oil the
@@ -31,15 +31,13 @@ python3 -m http.server --directory game 8000
   box is open, `Esc` closes panels, `H` asks for a hint.
 - **Clue journal:** the `JOURNAL` button (or `J`) lists every clue found so far with
   its text, its `DEDUCTION` tab draws the chain as lit nodes and lines, and its
-  `MEDALS` tab keeps six keeper honours; the banner counts clues (`CLUES n/9`)
-  next to the lock pips. The journal header names the night seed.
+  `MEDALS` tab keeps six keeper honours; the journal header names the night seed.
 - **Every night is re-dealt:** codes and the clues that state them come from a night
   seed (`?seed=` in the URL; seed 417 is Ansel's designed night). Win, press
   **Play Again**, and the next seed changes the tide-chart tick, the schedule-card
   counts and the signal-card flashes — read the room again. Medals persist across
   nights for the session; nothing is stored on disk.
-- **Ansel the keeper** stands in the foreground with his lantern, watching the
-  hatch; click him for a keeper's word on the room. **Moth the cat** sits on the rug. She crouches in gusts, startles at Old Bell,
+- **Moth the cat** sits on the rug. She crouches in gusts, startles at Old Bell,
   watches a dying lamp and sleeps when the night is calm. Click her to say hello.
   And the storm window is misted over — click it to wipe the condensation clear.
 - **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
@@ -60,7 +58,7 @@ python3 -m http.server --directory game 8000
 3. **Fog-horn sounding** — once Lock 2 opens, `SOUND OLD BELL` (or `B`) plays the
    signal back exactly as this night's schedule card counts it, with pulse rings
    from the cone (and a startled cat).
-4. **Objective tracker** — the current goal is always on screen under the banner,
+4. **Objective tracker** — the current goal is always on screen in the top bar,
    teaching the final order: rings, then oil, then light, then the chain.
 5. **Deduction journal** — clue list plus a deduction graph whose nodes light as
    each step is proven.
@@ -97,7 +95,19 @@ main.ts                    hand-in program (Node 22, standard library only)
 vendor/makefun-game.ts     kit library, copied unchanged
 ```
 
+## Screenshots
+
+- `screenshots/01-cover.png` — the whole room in one frame, mid-game: drawer open,
+  items in the inventory, keypad visible on the fog-horn box.
+- `screenshots/02-tide-chart.png` — the tide chart close-up, one row ticked in
+  pencil, with the deduction rail beside it.
+- `screenshots/03-keypad.png` — Lock 2's keypad in use during a storm gust.
+- `screenshots/04-signal-card.png` — the signal card open at the final moment,
+  beacon lit, six items found.
+
 ## Hand-in program
+
+Requires **Node.js 22.18 or later** (standard library only).
 
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -107,6 +117,9 @@ This copies `game/` and `screenshots/` into the output directory in sorted order
 writes `dossier.json` via `buildDossier` from `vendor/makefun-game.ts`. It is
 deterministic: running it twice produces byte-identical output. In the grader,
 `/output` is used when `MAKEFUN_OUTPUT_DIR` is not set.
+
+The coding-agent transcripts for this entry are held by the make.fun platform,
+uploaded with the entry bundle.
 
 ## License
 
