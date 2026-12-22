@@ -412,7 +412,9 @@ function drawDesk(ctx, state) {
     ctx.beginPath(); ctx.moveTo(14, -6 + i * 11); ctx.lineTo(76 - seeded(i + 9) * 22, -6 + i * 11); ctx.stroke();
   }
   ctx.restore();
-  plaque(ctx, 342, 326, 'LOGBOOK', 14);
+  // Beside/above the logbook (x 93-277, y 342-400): the plaque's box
+  // (x 245-355, y 312-340) clears the book, the sketch and the papers.
+  plaque(ctx, 300, 312, 'LOGBOOK', 14);
   // stacked papers + ink pot + quill, right of the logbook
   ctx.save();
   ctx.translate(338, 378);
