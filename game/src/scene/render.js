@@ -503,20 +503,23 @@ function drawHornBox(ctx, state) {
     ctx.transform(0.32, 0.06, 0, 1, 0, 0);
     fillRR(ctx, -168, 0, 168, 220, 6, '#55787c', '#22383b', 3);
     ctx.restore();
-  } else if (!lock.coverOpen) {
+  } else if (!lock.coverOpen && state.shotName !== 'cover') {
     // The keypad itself stays visible behind its locked cover: buttons and
     // display read at a glance, the brass keyhole badge is subordinate.
-    drawKeypad(ctx, 976, 386, 120, 150, lock.entry, 0.62);
-    fillRR(ctx, 972, 382, 128, 158, 8, 'rgba(63,90,94,0.38)', '#22383b', 3);
+    drawKeypad(ctx, 966, 378, 140, 162, lock.entry, 0.68);
+    fillRR(ctx, 962, 374, 148, 170, 8, 'rgba(63,90,94,0.38)', '#22383b', 3);
     ctx.fillStyle = PALETTE.brass;
     ctx.strokeStyle = '#5e4212';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(1092, 398, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(1096, 392, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#2a1d12';
-    ctx.beginPath(); ctx.arc(1092, 394, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(1089, 394, 6, 12);
+    ctx.beginPath(); ctx.arc(1096, 388, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(1093, 388, 6, 12);
   } else {
-    drawKeypad(ctx, 976, 386, 120, 150, lock.entry, 0.62);
+    // Cover open in play — or the cover screenshot staging, which draws the
+    // keypad uncovered (140px wide) so it reads at thumbnail size. Normal
+    // play still needs the cabinet key before the plate comes off.
+    drawKeypad(ctx, 966, 378, 140, 162, lock.entry, 0.68);
   }
   // red valve wheel on the cabinet front
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 6;
@@ -530,7 +533,7 @@ function drawHornBox(ctx, state) {
     ctx.stroke();
   }
   text(ctx, 'OLD BELL', 1064, 334, 21, '#eef3ec', 'center', 700);
-  plaque(ctx, 1036, 556, lock.open ? 'LOCK 2 · OPEN' : 'LOCK 2 · KEYPAD', 16);
+  plaque(ctx, 1036, 556, lock.open ? 'LOCK 2 · OPEN' : 'LOCK 2 · KEYPAD', 18);
   // crate + oil can beside the cabinet
   woodGrain(ctx, 812, 556, 104, 84, '#6b4122', 63, 3);
   ctx.strokeStyle = '#38220e'; ctx.lineWidth = 3;
