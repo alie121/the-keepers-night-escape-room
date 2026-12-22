@@ -280,13 +280,13 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
     });
     if (i === ticked) {
       // the faint pencil tick, low-contrast in the room, plain in close-up
-      ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(122,75,18,${0.55 + 0.45 * tickVisibility})`;
-      ctx.lineWidth = closeUp ? 4 : 3.4;
+      ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(110,64,10,${0.8 + 0.2 * tickVisibility})`;
+      ctx.lineWidth = closeUp ? 4.5 : 4.6;
       ctx.lineCap = 'round';
       const tx = closeUp ? x + w - pad - 34 : x + w - 22;
       ctx.beginPath();
-      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 6), ry + (closeUp ? 11 : 7));
-      ctx.lineTo(tx + (closeUp ? 26 : 15), ry - (closeUp ? 13 : 9));
+      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 7), ry + (closeUp ? 11 : 9));
+      ctx.lineTo(tx + (closeUp ? 26 : 18), ry - (closeUp ? 13 : 12));
       ctx.stroke();
       ctx.lineCap = 'butt';
     }
