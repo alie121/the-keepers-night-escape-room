@@ -283,10 +283,10 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
       ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(122,75,18,${0.55 + 0.45 * tickVisibility})`;
       ctx.lineWidth = closeUp ? 4 : 3.4;
       ctx.lineCap = 'round';
-      const tx = x + w - pad - (closeUp ? 34 : 24);
+      const tx = closeUp ? x + w - pad - 34 : x + w - 22;
       ctx.beginPath();
-      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 8), ry + (closeUp ? 11 : 8));
-      ctx.lineTo(tx + (closeUp ? 26 : 20), ry - (closeUp ? 13 : 10));
+      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 6), ry + (closeUp ? 11 : 7));
+      ctx.lineTo(tx + (closeUp ? 26 : 15), ry - (closeUp ? 13 : 9));
       ctx.stroke();
       ctx.lineCap = 'butt';
     }
@@ -352,8 +352,6 @@ function drawHatchAndChain(ctx, state) {
     ctx.moveTo(690, 84); ctx.lineTo(800, 84); ctx.lineTo(880, 440); ctx.lineTo(610, 440);
     ctx.closePath(); ctx.fill();
   }
-  fillRR(ctx, 622, 120, 142, 25, 8, 'rgba(26,18,10,0.88)', 'rgba(201,151,63,0.8)', 1.8);
-  text(ctx, 'LANTERN HATCH', 693, 133, 14.5, '#f7ecd2', 'center', 700);
   // pull chain down to the pedestal
   ctx.strokeStyle = '#9aa3ab';
   ctx.lineWidth = 3;
