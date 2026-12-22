@@ -301,14 +301,20 @@ export function drawScheduleCard(ctx, x, y, w, h, closeUp, codes) {
   // tape
   ctx.fillStyle = 'rgba(226,207,159,0.75)';
   ctx.fillRect(x + w / 2 - 22, y - 7, 44, 15);
-  text(ctx, 'OLD BELL', x + w / 2, y + h * 0.14, closeUp ? 34 : 19, PALETTE.ink, 'center', 700);
-  text(ctx, 'fog signal', x + w / 2, y + h * 0.26, closeUp ? 20 : 12.5, '#6b5230', 'center');
+  // In the room the cabinet already carries the OLD BELL name, so the note
+  // drops its duplicate title and gives the three count lines the room.
+  if (closeUp) {
+    text(ctx, 'OLD BELL', x + w / 2, y + h * 0.14, 34, PALETTE.ink, 'center', 700);
+    text(ctx, 'fog signal', x + w / 2, y + h * 0.26, 20, '#6b5230', 'center');
+  } else {
+    text(ctx, 'fog signal', x + w / 2, y + h * 0.16, 13, '#6b5230', 'center');
+  }
   const [long, short, bells] = codes.horn;
   const lines = closeUp
     ? [`${long} long blasts`, `${short} short blasts`, `${bells} bells`]
     : [`${long} long`, `${short} short`, `${bells} bells`];
   lines.forEach((line, i) => {
-    text(ctx, line, x + w / 2, y + h * (0.44 + i * 0.19), closeUp ? 30 : 19, '#4a3a22', 'center', 700);
+    text(ctx, line, x + w / 2, y + h * (closeUp ? 0.44 + i * 0.19 : 0.38 + i * 0.21), closeUp ? 30 : 20, '#4a3a22', 'center', 700);
   });
 }
 
