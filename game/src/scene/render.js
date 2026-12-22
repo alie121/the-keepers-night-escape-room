@@ -192,7 +192,7 @@ function drawWallProps(ctx, state) {
   const needle = Math.PI * 0.75 + (0.22 - stormPhase(state, state.gustStrength) * 0.18) * Math.PI * 1.5 + Math.sin(state.frame * 0.05) * 0.012 * (1 + state.gustStrength * 4);
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(needle) * 27, by + Math.sin(needle) * 27); ctx.stroke();
-  text(ctx, 'STORM', bx, by + 25, 13, PALETTE.ink, 'center', 700);
+  text(ctx, 'STORM', bx, by + 20, 11.5, PALETTE.ink, 'center', 700);
   // framed sketch of the lighthouse
   fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
   paperSheet(ctx, 270, 216, 82, 88);
