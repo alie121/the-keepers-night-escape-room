@@ -818,10 +818,10 @@ function drawBanner(ctx, state) {
     text(ctx, objective, 362, 29, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
   }
   ctx.strokeStyle = 'rgba(201,151,63,0.45)'; ctx.lineWidth = 1.6;
-  for (const dx of [344, 698, 1046]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
-  drawGauge(ctx, 712, 'OIL', state.oil,
+  for (const dx of [344, 692, 1030]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
+  drawGauge(ctx, 702, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
-  drawGauge(ctx, 856, 'TIDE', state.tide, '#5aa7c9',
+  drawGauge(ctx, 862, 'TIDE', state.tide, '#5aa7c9',
     `${Math.round(state.tide)}% ${tideWord(state.tide)}`);
   const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
   locks.forEach((open, i) => {
@@ -852,9 +852,9 @@ function drawHornPulses(ctx, state) {
 
 function drawGauge(ctx, x, label, value, colour, suffix) {
   text(ctx, label, x, 17, 14, '#cbb98a', 'left', 700, 'Verdana, sans-serif');
-  text(ctx, suffix, x + 128, 17, 14, '#f7ecd2', 'right', 700, 'Verdana, sans-serif');
-  fillRR(ctx, x, 30, 128, 13, 6, 'rgba(247,236,210,0.12)', 'rgba(201,151,63,0.7)', 1.4);
-  const w = Math.max(0, Math.min(1, value / 100)) * 124;
+  text(ctx, suffix, x + 150, 17, 14, '#f7ecd2', 'right', 700, 'Verdana, sans-serif');
+  fillRR(ctx, x, 30, 150, 13, 6, 'rgba(247,236,210,0.12)', 'rgba(201,151,63,0.7)', 1.4);
+  const w = Math.max(0, Math.min(1, value / 100)) * 146;
   if (w > 2) fillRR(ctx, x + 2, 32, w, 9, 4, colour);
 }
 
