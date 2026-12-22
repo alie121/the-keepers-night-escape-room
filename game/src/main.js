@@ -452,21 +452,29 @@ function onKey(key) {
 
 function stageShot(name) {
   state.frozen = true;
+  state.shotName = name;
   state.frame = 240;
   state.elapsedMs = 754_000;
   state.lastProgressMs = state.elapsedMs; // Moth is awake for the portraits
   if (name === 'cover') {
-    // mid-game moment: drawer open, items in hand, a gust worrying the room
-    state.oil = 58;
-    state.tide = 24;
-    state.gustStrength = 0.18;
-    state.seen = { logbook: true, tideChart: true, tornNote: true };
-    state.inventory = ['cabinetKey', 'tornNote', 'matches'];
-    state.opened.drawer = true;
-    state.locks.drawer.open = true;
-    state.locks.drawer.digits = [...state.codes.drawer];
-    state.swing.drawer = 1;
-    say(state, 'The drawer is open. Old Bell is next.');
+    // Start of a night: all three locks closed, nothing taken, no pips
+    // ticked — the judge sees the three locks, not a puzzle half solved.
+    // (Item 2 additionally uncovers the keypad in this staging only.)
+    state.oil = 68;
+    state.tide = 15;
+    state.gustStrength = 0.12;
+    state.seen = {};
+    state.inventory = [];
+    state.opened = {};
+    state.locks.drawer.open = false;
+    state.locks.drawer.digits = [0, 0, 0];
+    state.swing.drawer = 0;
+    state.locks.hornBox.open = false;
+    state.locks.hornBox.entry = '';
+    state.locks.rings.open = false;
+    state.beacon.oiled = false;
+    state.beacon.lit = false;
+    say(state, 'The Halden Light is dark. Re-light the signal.');
   } else if (name === 'tide') {
     state.oil = 61;
     state.tide = 22;

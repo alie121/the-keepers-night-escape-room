@@ -50,6 +50,7 @@ export function createState(seed = DEFAULT_SEED, session = null) {
     lastProgressMs: 0,         // elapsedMs of last progress; Moth sleeps when idle
     win: false,
     frozen: false,             // screenshot staging freezes the clock
+    shotName: null,            // which ?shot= staging is shown, null in normal play
   };
 }
 
