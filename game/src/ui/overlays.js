@@ -572,8 +572,9 @@ function drawMirrorDial(ctx, state) {
   const onPlate = beamOnPlate(state);
   ctx.strokeStyle = onPlate ? 'rgba(255,236,175,0.95)' : 'rgba(255,224,150,0.4)';
   ctx.lineWidth = onPlate ? 11 : 7;
-  const tx = onPlate ? 640 : 640 + ((state.mirror.steps - MIRROR_TARGET_STEPS + MIRROR_STEPS) % MIRROR_STEPS > 4
-    ? (state.mirror.steps - MIRROR_TARGET_STEPS - MIRROR_STEPS) : (state.mirror.steps - MIRROR_TARGET_STEPS)) * 62;
+  const miss = (state.mirror.steps - MIRROR_TARGET_STEPS + MIRROR_STEPS) % MIRROR_STEPS;
+  const signed = miss > MIRROR_STEPS / 2 ? miss - MIRROR_STEPS : miss;
+  const tx = onPlate ? 640 : 640 + signed * 62;
   ctx.beginPath(); ctx.moveTo(cx + 10, cy + 16); ctx.lineTo(tx, 452); ctx.stroke();
   ctx.restore();
   // sensor plate sketch at the foot of the panel
@@ -603,15 +604,15 @@ function drawMirrorDial(ctx, state) {
   for (let i = 0; i < MIRROR_STEPS; i++) {
     const px = 640 + (i - (MIRROR_STEPS - 1) / 2) * 34;
     ctx.fillStyle = i === state.mirror.steps ? '#ffd982' : 'rgba(247,236,210,0.2)';
-    ctx.beginPath(); ctx.arc(px, 428, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, 414, 8, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(px, 428, 8, 0, Math.PI * 2); ctx.stroke();
-    if (i === 0) text(ctx, 'rest', px, 448, 12.5, '#a8936a', 'center', 700, 'Verdana, sans-serif');
+    ctx.beginPath(); ctx.arc(px, 414, 8, 0, Math.PI * 2); ctx.stroke();
+    if (i === 0) text(ctx, 'rest', px, 433, 12.5, '#a8936a', 'center', 700, 'Verdana, sans-serif');
   }
   // Ansel's pencilled note on the frame, read up close
-  paperSheet(ctx, 392, 196, 216, 74, -0.02);
-  text(ctx, '“Three clicks sunward', 500, 222, 18, '#4a3a22', 'center', 600);
-  text(ctx, 'from rest, then lock.” — A.', 500, 248, 18, '#4a3a22', 'center', 600);
+  paperSheet(ctx, 376, 196, 216, 74, -0.02);
+  text(ctx, '“Three clicks sunward', 484, 222, 18, '#4a3a22', 'center', 600);
+  text(ctx, 'from rest, then lock.” — A.', 484, 248, 18, '#4a3a22', 'center', 600);
   text(ctx, state.mirror.aligned ? 'Aligned — the plate drinks the light.'
     : onPlate ? 'The beam is on the plate. Lock it.'
       : 'The beam falls wide of the plate.',
