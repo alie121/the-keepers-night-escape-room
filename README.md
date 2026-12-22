@@ -4,12 +4,14 @@
 
 # The Keeper's Night
 
-A one-room lighthouse escape room: **3 locks · 9 clues · 16 hotspots · 7 systems · 1 room**.
+A one-room lighthouse escape room: **3 locks · 9 clues · 20 hotspots · 10 mechanics · 1 room**.
 The Halden Light has gone dark, the storm has jammed the door, and keeper Ansel Vire
 is nowhere to be found. Read the room, open the three locks — a rotary digit dial, a
 keypad, and a coloured ring dial — set the hatch rings from the signal card, oil the
-pedestal lamp, light it with Ansel's matches, and pull the chain so the keeper's
-last signal can go out.
+pedestal lamp, light it with Ansel's matches, tilt the brass mirror until its
+beam strikes the sensor plate, and pull the chain so the keeper's last signal
+can go out. Three optional bonuses — a pressure valve, a lens tray and breaker
+switches — reward a thorough keeper and never block the win.
 
 Everything is visible in one 1280×720 frame. No scrolling, no downloads, no network:
 plain canvas and synthesised Web Audio (rain, wind, dial detents, Old Bell).
@@ -42,7 +44,9 @@ python3 -m http.server --directory game 8000
   And the storm window is misted over — click it to wipe the condensation clear.
 - **Locks:** arrow keys turn the rotary dial (←/→ choose wheel, ↑/↓ turn, `Enter`
   tries); type digits on the keypad (`Enter` submits, `C` clears); ←/→ choose a
-  ring, ↑ turns it, `Enter` pulls the chain.
+  ring, ↑ turns it, `Enter` pulls the chain. The mirror tilts with ←/→ and locks
+  with `Enter`. Hold the valve lever (mouse or `Space`) and release in the green
+  band; drag the lenses into order; click the breakers to match the chart dots.
 - Stuck? After 90 s without progress the game offers a nudge, after 180 s it names
   the object. Wrong codes only buzz — they never punish you.
 

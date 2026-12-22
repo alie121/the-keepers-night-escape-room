@@ -14,6 +14,7 @@ import { MIRROR_CENTRE, SENSOR_PLATE, beamOnPlate, beamTarget } from '../puzzles
 import { VALVE_BAND, VALVE_GAUGE, VALVE_LEVER } from '../puzzles/valve.js';
 import { LENS_COLOURS, LENS_TRAY, LENS_HOME_Y, LENS_SLOT_Y, LENS_SLOT_X, LENS_RADIUS } from '../puzzles/lensTray.js';
 import { BREAKER_PATTERN, BREAKER_PANEL, BREAKER_X, BREAKER_Y } from '../puzzles/breakers.js';
+import { ringsCorrect } from '../puzzles/locks.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -50,9 +51,9 @@ export function render(ctx, state) {
 
 function drawWallAndFloor(ctx) {
   const wall = ctx.createLinearGradient(0, 56, 0, 470);
-  wall.addColorStop(0, '#2f7a6e');
-  wall.addColorStop(0.75, '#226356');
-  wall.addColorStop(1, '#17473e');
+  wall.addColorStop(0, '#25665a');
+  wall.addColorStop(0.75, '#1a4f44');
+  wall.addColorStop(1, '#102f29');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 56, 1280, 414);
   // vertical wall boards
@@ -316,7 +317,7 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
     ctx.beginPath(); ctx.arc(cx, dotsY, closeUp ? 9 : 6, 0, Math.PI * 2);
     if (up) { ctx.fillStyle = '#33240f'; ctx.fill(); }
     ctx.strokeStyle = '#33240f'; ctx.lineWidth = closeUp ? 2.6 : 1.8; ctx.stroke();
-    text(ctx, String(i + 1), cx, dotsY + (closeUp ? 22 : 15), closeUp ? 13 : 9.5, '#54401f', 'center', 700, 'Verdana, sans-serif');
+    if (closeUp) text(ctx, String(i + 1), cx, dotsY + 22, 13, '#54401f', 'center', 700, 'Verdana, sans-serif');
   });
   // pin
   ctx.fillStyle = PALETTE.red;
@@ -535,8 +536,8 @@ function drawHornBox(ctx, state) {
   } else if (!lock.coverOpen && state.shotName !== 'cover') {
     // The keypad itself stays visible behind its locked cover: buttons and
     // display read at a glance, the brass keyhole badge is subordinate.
-    drawKeypad(ctx, 966, 378, 140, 162, lock.entry, 0.68);
-    fillRR(ctx, 962, 374, 148, 170, 8, 'rgba(63,90,94,0.38)', '#22383b', 3);
+    drawKeypad(ctx, 966, 368, 140, 176, lock.entry, 0.68);
+    fillRR(ctx, 962, 364, 148, 184, 8, 'rgba(63,90,94,0.38)', '#22383b', 3);
     ctx.fillStyle = PALETTE.brass;
     ctx.strokeStyle = '#5e4212';
     ctx.lineWidth = 2;
@@ -548,7 +549,7 @@ function drawHornBox(ctx, state) {
     // Cover open in play — or the cover screenshot staging, which draws the
     // keypad uncovered (140px wide) so it reads at thumbnail size. Normal
     // play still needs the cabinet key before the plate comes off.
-    drawKeypad(ctx, 966, 378, 140, 162, lock.entry, 0.68);
+    drawKeypad(ctx, 966, 368, 140, 176, lock.entry, 0.68);
   }
   // red valve wheel on the cabinet front
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 6;
@@ -562,7 +563,7 @@ function drawHornBox(ctx, state) {
     ctx.stroke();
   }
   text(ctx, 'OLD BELL', 1064, 334, 21, '#eef3ec', 'center', 700);
-  plaque(ctx, 1036, 556, lock.open ? 'LOCK 2 · OPEN' : 'LOCK 2 · KEYPAD', 18);
+  plaque(ctx, 1036, 566, lock.open ? 'LOCK 2 · OPEN' : 'LOCK 2 · KEYPAD', 18);
   // crate + oil can beside the cabinet
   woodGrain(ctx, 812, 556, 104, 84, '#6b4122', 63, 3);
   ctx.strokeStyle = '#38220e'; ctx.lineWidth = 3;
@@ -705,7 +706,7 @@ function drawPedestal(ctx, state) {
     ctx.beginPath(); ctx.ellipse(640, 506, 11 * f, 20 * f, 0, 0, Math.PI * 2); ctx.fill();
     plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : state.mirror.aligned ? 'ALIGNED · PULL CHAIN' : 'BEACON LIT · ALIGN MIRROR', 15);
   } else {
-    plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : 'LOCK 3 · HATCH RINGS', 16);
+    plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : ringsCorrect(state) ? 'LOCK 3 · SOLVED' : 'LOCK 3 · HATCH RINGS', 16);
   }
 }
 
@@ -844,12 +845,12 @@ function drawMirrorBeam(ctx, state) {
   const target = beamTarget(state);
   ctx.save();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = `rgba(255,224,150,${0.20 + 0.25 * level})`;
+  ctx.strokeStyle = `rgba(255,224,150,${0.12 + 0.16 * level})`;
   ctx.lineWidth = 7;
   ctx.beginPath(); ctx.moveTo(612, 198); ctx.lineTo(MIRROR_CENTRE.x - 18, MIRROR_CENTRE.y); ctx.stroke();
   ctx.strokeStyle = onPlate
     ? `rgba(255,236,175,${0.55 + 0.35 * level})`
-    : `rgba(255,224,150,${0.16 + 0.20 * level})`;
+    : `rgba(255,224,150,${0.07 + 0.10 * level})`;
   ctx.lineWidth = onPlate ? 9 : 6;
   ctx.beginPath(); ctx.moveTo(MIRROR_CENTRE.x - 6, MIRROR_CENTRE.y + 8); ctx.lineTo(target.x, target.y); ctx.stroke();
   ctx.restore();
@@ -936,7 +937,7 @@ function drawLightMask(ctx, state) {
   const f = flicker(state.frame) * (0.55 + level * 0.45) * (1 - state.gustStrength * 0.12);
   // visible warm cone falling from the lamp shade toward the pedestal
   const cone = ctx.createLinearGradient(0, 166, 0, 486);
-  cone.addColorStop(0, `rgba(255,206,110,${0.42 * f * level})`);
+  cone.addColorStop(0, `rgba(255,206,110,${0.52 * f * level})`);
   cone.addColorStop(1, 'rgba(255,190,90,0)');
   ctx.fillStyle = cone;
   ctx.beginPath();
@@ -946,12 +947,12 @@ function drawLightMask(ctx, state) {
   const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, (430 + 330 * level) * f);
   glow.addColorStop(0, `rgba(255,196,96,${(state.breakers.set ? 0.58 : 0.44) * level})`);
   glow.addColorStop(0.45, `rgba(255,176,80,${0.10 * level})`);
-  glow.addColorStop(1, `rgba(10,14,24,${0.52 + (1 - level) * 0.3})`);
+  glow.addColorStop(1, `rgba(6,10,18,${0.66 + (1 - level) * 0.26})`);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 56, 1280, 592);
   const vig = ctx.createRadialGradient(640, 350, 380, 640, 350, 900);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(4,8,14,0.70)');
+  vig.addColorStop(1, 'rgba(3,6,12,0.80)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 56, 1280, 592);
 }

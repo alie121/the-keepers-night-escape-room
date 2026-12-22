@@ -6,9 +6,9 @@
 
 export const LENS_ORDER = ['red', 'white', 'green'];
 export const LENS_COLOURS = { red: '#c8402e', white: '#f2ead8', green: '#2e8b57' };
-export const LENS_TRAY = { x: 400, y: 430, w: 132, h: 82 };
-export const LENS_HOME_Y = 452;
-export const LENS_SLOT_Y = 488;
+export const LENS_TRAY = { x: 400, y: 414, w: 132, h: 82 };
+export const LENS_HOME_Y = 436;
+export const LENS_SLOT_Y = 472;
 export const LENS_SLOT_X = [432, 466, 500];
 export const LENS_RADIUS = 15;
 
