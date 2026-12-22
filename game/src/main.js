@@ -552,7 +552,9 @@ function logicStep() {
       state.swing[id] = Math.min(1, state.swing[id] + STEP_MS / 420);
     }
   }
-  if (state.mode === 'explore') {
+  // Idle hints escalate even while the level-1 nudge is still on screen:
+  // at 180 s the same overlay swaps to the named-object hint.
+  if (state.mode === 'explore' || state.mode === 'hint') {
     const hint = dueHint(hintTimer, state, state.elapsedMs);
     if (hint) {
       state.hintText = hint.text;
