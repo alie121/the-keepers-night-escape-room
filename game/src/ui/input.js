@@ -28,12 +28,20 @@ export function attachInput(canvas, handlers) {
   canvas.addEventListener('pointermove', (event) => {
     const { x, y } = toRoomCoords(canvas, event.clientX, event.clientY);
     handlers.onHover(x, y);
+    if (handlers.onPointerMove) handlers.onPointerMove(x, y);
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    const { x, y } = toRoomCoords(canvas, event.clientX, event.clientY);
+    if (handlers.onPointerUp) handlers.onPointerUp(x, y);
   });
   canvas.addEventListener('keydown', (event) => {
     if (['Tab', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
     }
     handlers.onKey(event.key, event);
+  });
+  canvas.addEventListener('keyup', (event) => {
+    if (handlers.onKeyUp) handlers.onKeyUp(event.key, event);
   });
   window.addEventListener('resize', () => fitCanvas(canvas));
 }

@@ -11,6 +11,7 @@ import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
 import { MIRROR_CENTRE, SENSOR_PLATE, beamOnPlate, beamTarget } from '../puzzles/mirror.js';
+import { VALVE_BAND, VALVE_GAUGE, VALVE_LEVER } from '../puzzles/valve.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -568,6 +569,38 @@ function drawHornBox(ctx, state) {
     drawItemIcon(ctx, 'oilCan', 864, 520, 1.9);
     plaque(ctx, 864, 458, 'OIL', 13);
   }
+  drawValve(ctx, state);
+}
+
+// Pressure valve bolted to the crate front: round gauge, green band, lever.
+function drawValve(ctx, state) {
+  fillRR(ctx, 820, 564, 88, 72, 6, '#3d4a4c', '#22383b', 2.4);
+  const { x, y, r } = VALVE_GAUGE;
+  ctx.fillStyle = PALETTE.paper;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PALETTE.brassDark; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  const angleFor = (v) => Math.PI * 0.75 + (v / 100) * Math.PI * 1.5;
+  ctx.strokeStyle = PALETTE.green; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(x, y, r - 5, angleFor(VALVE_BAND[0]), angleFor(VALVE_BAND[1])); ctx.stroke();
+  const needle = angleFor(state.valve.needle);
+  ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(needle) * (r - 4), y + Math.sin(needle) * (r - 4)); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+  // lever: pulled toward the player while held
+  const pull = state.valve.holding ? 14 : 0;
+  ctx.strokeStyle = '#8a6420'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(VALVE_LEVER.x, VALVE_LEVER.y + 16);
+  ctx.lineTo(VALVE_LEVER.x + pull * 0.4, VALVE_LEVER.y - 18 + pull); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = PALETTE.red;
+  ctx.beginPath(); ctx.arc(VALVE_LEVER.x + pull * 0.4, VALVE_LEVER.y - 20 + pull, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(VALVE_LEVER.x + pull * 0.4, VALVE_LEVER.y - 20 + pull, 7, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, state.valve.tuned ? 'VALVE · SET' : 'VALVE', 864, 574, 11.5, '#ffd982', 'center', 700, 'Verdana, sans-serif');
 }
 
 export function drawKeypad(ctx, x, y, w, h, entry, scale = 1) {

@@ -101,6 +101,7 @@ export const sfx = {
   beaconLit: () => { tone(523, 420, 'triangle', 0.16); setTimeout(() => tone(784, 620, 'triangle', 0.16), 180); },
   gust: () => noiseBurst(2600, 480, 0.13),
   wipe: () => noiseBurst(320, 750, 0.1),
+  hiss: () => noiseBurst(420, 5200, 0.12),
   meow: () => { tone(620, 300, 'triangle', 0.16, 880); setTimeout(() => tone(880, 260, 'triangle', 0.13, 540), 240); },
   purr: () => { for (let i = 0; i < 7; i++) setTimeout(() => tone(52, 110, 'sawtooth', 0.07, 46), i * 130); },
   // Old Bell sounds this night's signal on the shared schedule.

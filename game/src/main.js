@@ -24,6 +24,7 @@ import { DEFAULT_SEED, nextSeed, numberWord } from './systems/seededCodes.js';
 import { catLine } from './systems/cat.js';
 import { recordMedals } from './systems/medals.js';
 import { rotateMirror, lockMirror } from './puzzles/mirror.js';
+import { holdValve, releaseValve, stepValve } from './puzzles/valve.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
@@ -232,6 +233,12 @@ function interact(spot) {
         sfx.click();
       }
       break;
+    case 'valve':
+      say(state, state.valve.tuned
+        ? 'The valve sits tuned in its green band. The lamp drinks deep.'
+        : 'Hold the lever (mouse or Space) and let go inside the green band.');
+      sfx.click();
+      break;
     case 'chain':
       sfx.chain();
       pullChain();
@@ -412,7 +419,37 @@ function onPointer(x, y) {
     }
     return;
   }
-  interact(hotspotAt(x, y));
+  const spot = hotspotAt(x, y);
+  if (spot && spot.id === 'valve' && !state.selectedItem && holdValve(state)) {
+    say(state, 'The needle climbs… let go inside the green band.');
+    sfx.dialDetent();
+    return;
+  }
+  interact(spot);
+}
+
+function settleValve() {
+  const outcome = releaseValve(state);
+  if (outcome === 'tuned') {
+    state.oil = 100;
+    state.oilWarned = 0;
+    progress();
+    say(state, 'The needle settles in the green. Oil surges — the lamp is full.');
+    sfx.refill();
+  } else if (outcome === 'miss') {
+    say(state, 'A hiss of steam. The needle drops to rest. Try again.');
+    sfx.hiss();
+  }
+}
+
+function onPointerUp() {
+  settleValve();
+}
+
+function onPointerMove() {}
+
+function onKeyUp(key) {
+  if (key === ' ') settleValve();
 }
 
 function onHover(x, y) {
@@ -445,6 +482,8 @@ function onKey(key) {
         state.selectedItem = state.selectedItem === itemId ? null : itemId;
         sfx.click();
       }
+    } else if (key === ' ') {
+      if (holdValve(state)) say(state, 'The needle climbs… let go inside the green band.');
     } else if (key === 'h' || key === 'H') {
       showHint(2);
     } else if (key === 'b' || key === 'B') {
@@ -615,6 +654,7 @@ function logicStep() {
       if (state.mode === 'explore') say(state, 'A gust worries the hatch chain. The lamp gutters.');
     }
     drainOil(state, STEP_MS, gust.strength);
+    stepValve(state, STEP_MS);
     riseTide(state, STEP_MS);
     if (state.oil <= OIL_CRITICAL && state.oilWarned < 2) {
       state.oilWarned = 2;
@@ -639,7 +679,7 @@ function frameLoop(timestamp) {
 }
 
 fitCanvas(canvas);
-attachInput(canvas, { onPointer, onHover, onKey });
+attachInput(canvas, { onPointer, onHover, onKey, onPointerUp, onPointerMove, onKeyUp });
 say(state, 'The Halden Light is dark. Re-light the signal.');
 const shot = new URLSearchParams(window.location.search).get('shot');
 if (shot) stageShot(shot);

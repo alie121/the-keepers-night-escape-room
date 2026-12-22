@@ -24,6 +24,7 @@ export const HOTSPOTS = [
   { id: 'cat', name: 'Moth the cat', polygon: rect(390, 522, 108, 104), actions: ['examine'], state: 'open' },
   { id: 'oilCan', name: 'Oil can', polygon: rect(826, 478, 76, 80), actions: ['take', 'use'], state: 'closed' },
   { id: 'mirror', name: 'Brass mirror', polygon: rect(664, 164, 74, 104), actions: ['examine', 'use'], state: 'closed' },
+  { id: 'valve', name: 'Pressure valve', polygon: rect(812, 562, 104, 80), actions: ['use'], state: 'closed' },
 ];
 
 export function hotspotById(id) {
