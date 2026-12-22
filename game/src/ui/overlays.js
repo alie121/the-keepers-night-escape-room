@@ -13,6 +13,7 @@ import { keeperGrade } from '../systems/grade.js';
 import { tideWord } from '../systems/tideStorm.js';
 import { numberWord as word } from '../systems/seededCodes.js';
 import { medalCount, MEDALS } from '../systems/medals.js';
+import { MIRROR_STEPS, MIRROR_TARGET_STEPS, beamOnPlate } from '../puzzles/mirror.js';
 
 const PANEL = { x: 330, y: 80, w: 620, h: 516 };
 
@@ -46,6 +47,11 @@ export function overlayButtons(state) {
   }
   if (state.mode === 'dial' && state.overlay === 'rings') {
     buttons.push({ id: 'pull-chain', x: 726, y: 446, w: 196, h: 60, label: 'PULL CHAIN' });
+  }
+  if (state.mode === 'dial' && state.overlay === 'mirror') {
+    buttons.push({ id: 'mirror-left', x: 440, y: 490, w: 120, h: 52, label: '◀ TILT' });
+    buttons.push({ id: 'mirror-lock', x: 580, y: 490, w: 140, h: 52, label: 'LOCK IT' });
+    buttons.push({ id: 'mirror-right', x: 740, y: 490, w: 120, h: 52, label: 'TILT ▶' });
   }
   if (state.mode === 'inspect' && state.overlay === 'journal') {
     buttons.push(...JOURNAL_TABS);
@@ -101,7 +107,8 @@ export function drawOverlay(ctx, state) {
   if (state.mode === 'hint') return drawHint(ctx, state);
   drawPanel(ctx, state);
   if (state.mode === 'inspect') drawInspect(ctx, state);
-  if (state.mode === 'dial') drawDial(ctx, state);
+  if (state.mode === 'dial' && state.overlay === 'mirror') drawMirrorDial(ctx, state);
+  else if (state.mode === 'dial') drawDial(ctx, state);
   for (const b of overlayButtons(state)) {
     if (b.id === 'close') {
       fillRR(ctx, b.x, b.y, b.w, b.h, 10, '#7a2e28', PALETTE.brass, 2);
@@ -537,10 +544,11 @@ function drawDial(ctx, state) {
       ['rings set', ringsCorrect(state)],
       ['pedestal oiled', state.beacon.oiled],
       ['beacon lit', state.beacon.lit],
+      ['mirror aligned', state.mirror.aligned],
     ];
     // final-sequence checklist as one row under the dial: rings, oil, light
     steps.forEach(([label, done], i) => {
-      const cx = 448 + i * 196;
+      const cx = 404 + i * 152;
       const ry = 528;
       ctx.fillStyle = done ? PALETTE.green : '#5a4632';
       ctx.beginPath(); ctx.arc(cx, ry, 11, 0, Math.PI * 2); ctx.fill();
@@ -549,6 +557,69 @@ function drawDial(ctx, state) {
       text(ctx, done ? '✓' : String(i + 1), cx, ry + 1, 12.5, '#ffffff', 'center', 700, 'Verdana, sans-serif');
       text(ctx, label, cx + 18, ry, 16.5, done ? '#ffd982' : '#cbb98a', 'left', 700);
     });
+  }
+}
+
+function drawMirrorDial(ctx, state) {
+  panelTitle(ctx, 'BRASS MIRROR', 'Tilt it with ◀ ▶ until the beam strikes the sensor plate. Enter locks it.');
+  const cx = 640, cy = 300;
+  const tilt = (state.mirror.steps - MIRROR_TARGET_STEPS) * 0.09;
+  // incoming beam from the lamp, reflected beam to plate or wide of it
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,224,150,0.5)'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(420, 210); ctx.lineTo(cx - 30, cy - 10); ctx.stroke();
+  const onPlate = beamOnPlate(state);
+  ctx.strokeStyle = onPlate ? 'rgba(255,236,175,0.95)' : 'rgba(255,224,150,0.4)';
+  ctx.lineWidth = onPlate ? 11 : 7;
+  const tx = onPlate ? 640 : 640 + ((state.mirror.steps - MIRROR_TARGET_STEPS + MIRROR_STEPS) % MIRROR_STEPS > 4
+    ? (state.mirror.steps - MIRROR_TARGET_STEPS - MIRROR_STEPS) : (state.mirror.steps - MIRROR_TARGET_STEPS)) * 62;
+  ctx.beginPath(); ctx.moveTo(cx + 10, cy + 16); ctx.lineTo(tx, 452); ctx.stroke();
+  ctx.restore();
+  // sensor plate sketch at the foot of the panel
+  ctx.fillStyle = onPlate ? '#ffe9a8' : '#c9973f';
+  ctx.beginPath(); ctx.ellipse(640, 456, 52, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(640, 456, 52, 14, 0, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, 'sensor plate', 716, 456, 15, '#cbb98a', 'left', 700);
+  // the mirror itself, large
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+  ctx.fillStyle = '#8a6420';
+  ctx.beginPath(); ctx.ellipse(0, 0, 74, 98, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 0, 74, 98, 0, 0, Math.PI * 2); ctx.stroke();
+  const glass = ctx.createLinearGradient(-56, -80, 56, 80);
+  glass.addColorStop(0, onPlate ? '#fff3cf' : '#b9d2d8');
+  glass.addColorStop(0.5, '#7fa3ad');
+  glass.addColorStop(1, '#4c6a74');
+  ctx.fillStyle = glass;
+  ctx.beginPath(); ctx.ellipse(0, 0, 60, 84, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,246,216,0.8)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(-32, 58); ctx.lineTo(24, -66); ctx.stroke();
+  ctx.restore();
+  // step pips: rest notch marked, current tilt lit (the target is not shown)
+  for (let i = 0; i < MIRROR_STEPS; i++) {
+    const px = 640 + (i - (MIRROR_STEPS - 1) / 2) * 34;
+    ctx.fillStyle = i === state.mirror.steps ? '#ffd982' : 'rgba(247,236,210,0.2)';
+    ctx.beginPath(); ctx.arc(px, 428, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(px, 428, 8, 0, Math.PI * 2); ctx.stroke();
+    if (i === 0) text(ctx, 'rest', px, 448, 12.5, '#a8936a', 'center', 700, 'Verdana, sans-serif');
+  }
+  // Ansel's pencilled note on the frame, read up close
+  paperSheet(ctx, 392, 196, 216, 74, -0.02);
+  text(ctx, '“Three clicks sunward', 500, 222, 18, '#4a3a22', 'center', 600);
+  text(ctx, 'from rest, then lock.” — A.', 500, 248, 18, '#4a3a22', 'center', 600);
+  text(ctx, state.mirror.aligned ? 'Aligned — the plate drinks the light.'
+    : onPlate ? 'The beam is on the plate. Lock it.'
+      : 'The beam falls wide of the plate.',
+  872, 300, 18, state.mirror.aligned ? '#ffd982' : '#e8d9ae', 'center', 700);
+  for (const b of overlayButtons(state)) {
+    if (!b.id.startsWith('mirror-')) continue;
+    fillRR(ctx, b.x, b.y, b.w, b.h, 12, b.id === 'mirror-lock' ? PALETTE.green : '#2e5a5c', PALETTE.brass, 2.2);
+    text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 1, 19, '#ffffff', 'center', 700, 'Verdana, sans-serif');
   }
 }
 

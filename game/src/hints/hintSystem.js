@@ -34,6 +34,10 @@ const HINTS = {
     'The pedestal lamp is oiled. It wants a flame.',
     'Select the matches from the drawer and click the ring pedestal.',
   ],
+  mirror: [
+    'Something on the back wall catches the lamp light.',
+    'The brass mirror beside the hatch: read the pencilled note on its frame up close, tilt with the arrow keys, Enter locks it.',
+  ],
   chain: [
     'Rings set, beacon lit. The hatch is waiting.',
     'Pull the chain beside the pedestal.',

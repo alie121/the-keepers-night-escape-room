@@ -2,7 +2,7 @@
 // that the win state is reachable from the start state. Runs in the browser and in tests.
 
 export const CLUE_GRAPH = {
-  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock', 'oilCan', 'windowWriting'],
+  start: ['tideChart', 'logbook', 'scheduleCard', 'rustyKey', 'sketch', 'barometer', 'clock', 'oilCan', 'windowWriting', 'mirrorFrame'],
   tideChart: ['drawerCode'],              // pencil tick: night · tide · hour (seeded)
   drawerCode: ['drawerOpen'],             // Lock 1, rotary dial
   drawerOpen: ['cabinetKey', 'tornNote', 'matches'],
@@ -20,7 +20,10 @@ export const CLUE_GRAPH = {
   matches: ['beaconLit'],                 // storm matches from the drawer light it
   beaconOiled: ['beaconLit'],             // a dry wick will not catch: oil first
   ringsSet: ['chainPull'],
-  beaconLit: ['chainPull'],               // rings AND a lit beacon, then the chain
+  beaconLit: ['mirrorAligned', 'chainPull'], // lit beacon feeds the mirror beam
+  mirrorFrame: ['mirrorAngle'],           // pencilled note: three clicks sunward
+  mirrorAngle: ['mirrorAligned'],
+  mirrorAligned: ['chainPull'],           // rings, lit beacon AND aligned mirror
   chainPull: ['win'],
   logbook: [],                            // flavour: names the keeper and the goal
   sketch: [],                             // ring colours, top to bottom: red, white, green
@@ -59,7 +62,7 @@ export function clueProgress(state) {
 }
 
 // Nodes that need EVERY incoming clue before they unlock (the rest need any one).
-const NEEDS_ALL = new Set(['hornCode', 'hornBoxOpen', 'beaconLit', 'chainPull']);
+const NEEDS_ALL = new Set(['hornCode', 'hornBoxOpen', 'beaconLit', 'mirrorAligned', 'chainPull']);
 
 // Breadth-first reachability from `start`, honouring NEEDS_ALL gates.
 export function reachableNodes(graph = CLUE_GRAPH) {

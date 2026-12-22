@@ -10,6 +10,7 @@ import { stormPhase, tideWord } from '../systems/tideStorm.js';
 import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
+import { MIRROR_CENTRE, SENSOR_PLATE, beamOnPlate, beamTarget } from '../puzzles/mirror.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -32,6 +33,7 @@ export function render(ctx, state) {
   drawPedestal(ctx, state);
   drawCat(ctx, state);
   drawLamp(ctx, state);
+  drawMirrorBeam(ctx, state);
   drawHornPulses(ctx, state);
   drawLightMask(ctx, state);
   drawHighlights(ctx, state);
@@ -272,11 +274,7 @@ function drawWallProps(ctx, state) {
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(secA) * 33, cy + Math.sin(secA) * 33); ctx.stroke();
   ctx.lineCap = 'butt';
-  // coiled rope on a peg, left of the hatch chain
-  ctx.strokeStyle = '#a8874f'; ctx.lineWidth = 7;
-  for (const r of [30, 21, 12]) { ctx.beginPath(); ctx.arc(706, 288, r, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.strokeStyle = '#8a6c3a'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(728, 308); ctx.quadraticCurveTo(742, 344, 734, 372); ctx.stroke();
+  drawMirror(ctx, state);
   // schedule card taped beside the horn box
   drawScheduleCard(ctx, 820, 300, 104, 140, false, state.codes);
 }
@@ -639,6 +637,21 @@ function drawPedestal(ctx, state) {
   // play keeps them at full contrast so positions stay readable.
   drawRings(ctx, 640, 512, 96, state.locks.rings.notches, -1,
     state.shotName === 'cover' ? 'dim' : true);
+  // brass sensor plate on the pedestal front: the mirror beam must strike it
+  const plateGlow = state.mirror.aligned || beamOnPlate(state);
+  if (plateGlow) {
+    const halo = ctx.createRadialGradient(SENSOR_PLATE.x, SENSOR_PLATE.y, 2, SENSOR_PLATE.x, SENSOR_PLATE.y, 46);
+    halo.addColorStop(0, 'rgba(255,233,168,0.85)');
+    halo.addColorStop(1, 'rgba(255,200,94,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(SENSOR_PLATE.x, SENSOR_PLATE.y, 46, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = plateGlow ? '#ffe9a8' : '#c9973f';
+  ctx.beginPath(); ctx.ellipse(SENSOR_PLATE.x, SENSOR_PLATE.y, 36, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(SENSOR_PLATE.x, SENSOR_PLATE.y, 36, 11, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#5e4212';
+  ctx.beginPath(); ctx.arc(SENSOR_PLATE.x, SENSOR_PLATE.y, 4, 0, Math.PI * 2); ctx.fill();
   if (state.beacon.oiled && !state.beacon.lit) {
     // fresh oil glistens on the pedestal collar, waiting for a match
     ctx.fillStyle = 'rgba(255,214,120,0.55)';
@@ -654,7 +667,7 @@ function drawPedestal(ctx, state) {
     ctx.beginPath(); ctx.arc(640, 512, 88 * f, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff6d8';
     ctx.beginPath(); ctx.ellipse(640, 506, 11 * f, 20 * f, 0, 0, Math.PI * 2); ctx.fill();
-    plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : 'BEACON LIT · PULL CHAIN', 15);
+    plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : state.mirror.aligned ? 'ALIGNED · PULL CHAIN' : 'BEACON LIT · ALIGN MIRROR', 15);
   } else {
     plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : 'LOCK 3 · HATCH RINGS', 16);
   }
@@ -753,6 +766,57 @@ export function drawRings(ctx, cx, cy, radius, notches, activeRing, labelled) {
   ctx.moveTo(cx - radius * 0.045, cy + radius * 0.1); ctx.lineTo(cx + radius * 0.045, cy + radius * 0.1);
   ctx.lineTo(cx + radius * 0.02, cy - radius * 0.02); ctx.lineTo(cx - radius * 0.02, cy - radius * 0.02);
   ctx.closePath(); ctx.fill();
+}
+
+// Brass mirror on the back wall beside the hatch, tilted by its step count.
+function drawMirror(ctx, state) {
+  const { x, y } = MIRROR_CENTRE;
+  const tilt = (state.mirror.steps - 3) * 0.09;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.fillStyle = '#8a6420';
+  ctx.beginPath(); ctx.ellipse(0, 0, 34, 46, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5e4212'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 34, 46, 0, 0, Math.PI * 2); ctx.stroke();
+  const glass = ctx.createLinearGradient(-26, -38, 26, 38);
+  glass.addColorStop(0, state.mirror.aligned ? '#fff3cf' : '#b9d2d8');
+  glass.addColorStop(0.5, '#7fa3ad');
+  glass.addColorStop(1, '#4c6a74');
+  ctx.fillStyle = glass;
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 38, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,246,216,0.75)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-14, 26); ctx.lineTo(10, -30); ctx.stroke();
+  ctx.restore();
+  // pencilled note pinned under the frame
+  ctx.save();
+  ctx.translate(x, y + 58);
+  ctx.rotate(-0.03);
+  paperSheet(ctx, -30, -9, 60, 18);
+  ctx.strokeStyle = 'rgba(74,58,34,0.8)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-22, -2); ctx.lineTo(20, -2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-22, 4); ctx.lineTo(12, 4); ctx.stroke();
+  ctx.restore();
+  plaque(ctx, x, y + 88, state.mirror.aligned ? 'MIRROR · ALIGNED' : 'MIRROR', 13);
+}
+
+// The hanging lamp's beam: lamp -> mirror -> wherever the tilt throws it.
+function drawMirrorBeam(ctx, state) {
+  if (state.oil <= 0) return;
+  const level = lightLevel(state.oil);
+  const onPlate = beamOnPlate(state);
+  const target = beamTarget(state);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(255,224,150,${0.20 + 0.25 * level})`;
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(612, 198); ctx.lineTo(MIRROR_CENTRE.x - 18, MIRROR_CENTRE.y); ctx.stroke();
+  ctx.strokeStyle = onPlate
+    ? `rgba(255,236,175,${0.55 + 0.35 * level})`
+    : `rgba(255,224,150,${0.16 + 0.20 * level})`;
+  ctx.lineWidth = onPlate ? 9 : 6;
+  ctx.beginPath(); ctx.moveTo(MIRROR_CENTRE.x - 6, MIRROR_CENTRE.y + 8); ctx.lineTo(target.x, target.y); ctx.stroke();
+  ctx.restore();
 }
 
 function drawLamp(ctx, state) {

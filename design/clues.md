@@ -116,9 +116,10 @@ for the session only (no storage).
 
 Implemented in `game/src/puzzles/clueGraph.js`; `assertChainSolvable()` runs at
 startup in the browser and in the Node test, and throws if any node is unreachable.
-`hornCode`, `hornBoxOpen`, `beaconLit` and `chainPull` are AND-gates: every parent
-must be reached (rings AND a lit beacon before the chain; oil AND matches before
-the beacon lights).
+`hornCode`, `hornBoxOpen`, `beaconLit`, `mirrorAligned` and `chainPull` are
+AND-gates: every parent must be reached (rings AND a lit beacon AND an aligned
+mirror before the chain; oil AND matches before the beacon lights; the mirror
+angle AND a lit beacon before the beam can land).
 
 ```
 start ──► tideChart ──► drawerCode (4-1-7) ──► drawerOpen ──► cabinetKey ──► hornCoverOpen ─┐
@@ -141,3 +142,31 @@ Idle timer, reset by every progress event (clue examined, item taken, lock opene
 90 s without progress: a level-1 nudge ("Something on the back wall is out of
 place"). 180 s: a level-2 hint naming the object. The HINT button (or `H`) asks
 directly. Hints never appear while the player is making progress.
+
+## Final mechanics (passes after the counted entry)
+
+- **Mirror and beam (required gate).** A brass mirror hangs on the back wall
+  beside the hatch; a brass sensor plate sits on the pedestal front. The
+  hanging lamp's beam strikes the mirror and reflects to wherever the tilt
+  throws it. Arrow keys tilt in steps, Enter locks. The angle clue is Ansel's
+  pencilled note pinned under the frame, read in the mirror close-up:
+  **"Three clicks sunward from rest, then lock." — A.** It encodes a tilt of
+  **3 steps** from the rest notch (`MIRROR_TARGET_STEPS = 3` of 8). Locked
+  there, `mirrorAligned` is true, the plate glows, and only then will the
+  chain pull win. Objective stage `mirror` follows lighting the beacon, with
+  its own two idle hints; the timer is unchanged.
+- **Pressure valve (optional).** Brass lever and gauge on the crate front.
+  Hold (mouse or Space) to raise the needle, release inside the green band:
+  `valveTuned`, and the lamp oil refills to 100% once. Release outside: the
+  needle drops with a hiss, no progress lost.
+- **Lens tray (optional).** Three draggable lenses (red, white, green) in a
+  tray beside the ring pedestal. The logbook gives the order — "as Old Bell
+  rings: long, short, bell" — i.e. red, white, green. Correct: `lensesSorted`
+  plus a bonus journal line. Wrong: they snap back.
+- **Breaker switches (optional).** Four toggles under the barometer, labelled
+  Night 1–4. The tide chart's foot carries four dots (filled = up):
+  up, down, up, up. Correct: `breakersSet`, the lamp flickers brighter
+  (visual only).
+
+The three optionals never block the win, have no hints, and never become the
+current objective.

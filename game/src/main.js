@@ -23,6 +23,7 @@ import { hornCooldownLeft } from './systems/fogHorn.js';
 import { DEFAULT_SEED, nextSeed, numberWord } from './systems/seededCodes.js';
 import { catLine } from './systems/cat.js';
 import { recordMedals } from './systems/medals.js';
+import { rotateMirror, lockMirror } from './puzzles/mirror.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
@@ -222,6 +223,15 @@ function interact(spot) {
       setMode(state, 'dial', 'rings');
       sfx.ringTurn();
       break;
+    case 'mirror':
+      if (state.mirror.aligned) {
+        say(state, 'The mirror holds its angle. The sensor plate drinks the light.');
+        sfx.click();
+      } else {
+        setMode(state, 'dial', 'mirror');
+        sfx.click();
+      }
+      break;
     case 'chain':
       sfx.chain();
       pullChain();
@@ -362,6 +372,22 @@ function overlayAction(buttonId) {
     }
     return;
   }
+  if (buttonId === 'mirror-left' || buttonId === 'mirror-right') {
+    rotateMirror(state, buttonId === 'mirror-right' ? 1 : -1);
+    sfx.dialDetent();
+    return;
+  }
+  if (buttonId === 'mirror-lock') {
+    if (lockMirror(state)) {
+      progress();
+      say(state, 'The beam strikes the sensor plate. The hatch mechanism wakes.');
+      sfx.unlock();
+      closeOverlay(state);
+    } else {
+      wrongTry('Locked — but the beam falls wide of the plate. Three clicks sunward from rest.');
+    }
+    return;
+  }
   if (buttonId === 'pull-chain') {
     sfx.chain();
     pullChain();
@@ -441,6 +467,10 @@ function onKey(key) {
     else if (key === 'ArrowRight') ringFocus = (ringFocus + 1) % 3;
     else if (key === 'ArrowUp' || key === ' ') { turnRing(state, ringFocus); sfx.ringTurn(); }
     else if (key === 'Enter') overlayAction('pull-chain');
+  } else if (state.mode === 'dial' && state.overlay === 'mirror') {
+    if (key === 'ArrowLeft') overlayAction('mirror-left');
+    else if (key === 'ArrowRight') overlayAction('mirror-right');
+    else if (key === 'Enter') overlayAction('mirror-lock');
   } else if (state.mode === 'win' && key === 'Enter') {
     overlayAction('restart');
   } else if (key === 'Enter' && (state.mode === 'inspect' || state.mode === 'hint')) {
@@ -537,6 +567,9 @@ function stageShot(name) {
     state.locks.rings.notches = [...state.codes.rings];
     state.beacon.oiled = true;
     state.beacon.lit = true;
+    state.mirror.steps = 3;
+    state.mirror.locked = true;
+    state.mirror.aligned = true;
     state.session.catClicks = 1;
     state.session.earned.catFriend = true;
     state.selectedItem = 'signalCard';

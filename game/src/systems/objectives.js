@@ -7,7 +7,7 @@ import { ringsCorrect } from '../puzzles/locks.js';
 
 export const OBJECTIVE_STAGES = [
   'drawer', 'hornCover', 'hornCode', 'rings',
-  'oilBeacon', 'lightBeacon', 'chain', 'done',
+  'oilBeacon', 'lightBeacon', 'mirror', 'chain', 'done',
 ];
 
 // The next thing the player needs, from state alone. Pure: unit-tested.
@@ -19,6 +19,7 @@ export function objectiveStage(state) {
   if (!ringsCorrect(state)) return 'rings';
   if (!state.beacon.oiled) return 'oilBeacon';
   if (!state.beacon.lit) return 'lightBeacon';
+  if (!state.mirror.aligned) return 'mirror';
   return 'chain';
 }
 
@@ -29,6 +30,7 @@ const OBJECTIVE_TEXT = {
   rings: 'Set the hatch rings from the signal card',
   oilBeacon: 'Oil the pedestal lamp with the can from the crate',
   lightBeacon: 'Light the pedestal lamp with the matches',
+  mirror: 'Tilt the brass mirror until its beam strikes the sensor plate',
   chain: 'Pull the chain — send the signal out',
   done: 'The Halden Light turns again',
 };
@@ -44,6 +46,7 @@ export function chainBlocker(state) {
   if (!ringsCorrect(state)) return 'The chain rattles. The rings are not set right.';
   if (!state.beacon.oiled) return 'The rings hold, but the pedestal lamp is dry. Oil it first.';
   if (!state.beacon.lit) return 'The rings hold and the lamp is oiled — but unlit. Strike a match.';
+  if (!state.mirror.aligned) return 'The beacon burns, but the mirror throws its light wide of the plate.';
   return null;
 }
 
@@ -56,6 +59,7 @@ const OBJECTIVE_SHORT = {
   rings: 'Set the hatch rings',
   oilBeacon: 'Oil the pedestal lamp',
   lightBeacon: 'Light the pedestal lamp',
+  mirror: 'Align the mirror',
   chain: 'Pull the chain',
   done: 'Signal out',
 };
