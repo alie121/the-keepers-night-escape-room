@@ -807,14 +807,20 @@ function drawBanner(ctx, state) {
   ctx.fillRect(0, 0, 1280, 56);
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
-  text(ctx, "THE KEEPER'S NIGHT", 22, 23, 23, '#f7ecd2', 'left', 700);
-  // The current objective lives in the banner strip, never over the room.
+  // Fixed columns, no shared lines: title | objective (ellipsised to its
+  // column) | OIL | TIDE | lock pips. The night seed lives in the journal
+  // header only, never on the top bar.
+  text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
   if (state.mode !== 'win') {
-    text(ctx, `Objective: ${objectiveShort(state)}`, 442, 24, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
-    text(ctx, `NIGHT SEED #${state.seed} · CODES RE-DEALT`, 442, 45, 13.5, '#9fd8c9', 'left', 700, 'Verdana, sans-serif');
+    ctx.font = "700 15.5px Verdana, sans-serif";
+    let objective = `Objective: ${objectiveShort(state)}`;
+    while (objective.length > 4 && ctx.measureText(objective).width > 322) {
+      objective = objective.slice(0, -2).trimEnd() + '…';
+    }
+    text(ctx, objective, 362, 29, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
   }
   ctx.strokeStyle = 'rgba(201,151,63,0.45)'; ctx.lineWidth = 1.6;
-  for (const dx of [428, 698, 1046]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
+  for (const dx of [344, 698, 1046]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
   drawGauge(ctx, 712, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
   drawGauge(ctx, 856, 'TIDE', state.tide, '#5aa7c9',
