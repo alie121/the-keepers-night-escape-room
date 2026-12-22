@@ -499,16 +499,17 @@ function drawHornBox(ctx, state) {
     fillRR(ctx, -168, 0, 168, 220, 6, '#55787c', '#22383b', 3);
     ctx.restore();
   } else if (!lock.coverOpen) {
-    // keypad hidden behind a locked cover plate with a keyhole
-    fillRR(ctx, 972, 372, 128, 176, 8, '#3f5a5e', '#22383b', 3);
-    ctx.strokeStyle = 'rgba(20,36,38,0.7)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) ctx.strokeRect(984, 386 + i * 40, 104, 30);
+    // The keypad itself stays visible behind its locked cover: buttons and
+    // display read at a glance, the brass keyhole badge is subordinate.
+    drawKeypad(ctx, 976, 386, 120, 150, lock.entry, 0.62);
+    fillRR(ctx, 972, 382, 128, 158, 8, 'rgba(63,90,94,0.38)', '#22383b', 3);
     ctx.fillStyle = PALETTE.brass;
-    ctx.beginPath(); ctx.arc(1036, 452, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5e4212';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(1092, 398, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#2a1d12';
-    ctx.beginPath(); ctx.arc(1036, 447, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(1032, 447, 8, 15);
-    text(ctx, 'KEY', 1036, 492, 15, '#d8e4e2', 'center', 700);
+    ctx.beginPath(); ctx.arc(1092, 394, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(1089, 394, 6, 12);
   } else {
     drawKeypad(ctx, 976, 386, 120, 150, lock.entry, 0.62);
   }
