@@ -11,7 +11,6 @@ import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
 import { drawKeeper } from './keeper.js';
-import { HOTSPOTS as ALL_HOTSPOTS } from './hotspots.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -809,9 +808,6 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
   text(ctx, "THE KEEPER'S NIGHT", 22, 23, 23, '#f7ecd2', 'left', 700);
-  // Honest scope, prominent: locks, clues, hotspots, systems, one room.
-  text(ctx, `3 LOCKS · 9 CLUES · ${ALL_HOTSPOTS.length} HOTSPOTS · 7 SYSTEMS · 1 ROOM`,
-    22, 45, 13.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
   // The current objective lives in the banner strip, never over the room.
   if (state.mode !== 'win') {
     text(ctx, `Objective: ${objectiveShort(state)}`, 442, 24, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
