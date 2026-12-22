@@ -150,7 +150,9 @@ function drawProgressStrip(ctx, state, p) {
   ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(p.x + 36, ruleY); ctx.lineTo(p.x + p.w - 36, ruleY); ctx.stroke();
   const y = ruleY + 20;
-  const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
+  // Lock 3 ticks as soon as the rings are correctly set, matching the banner.
+  const locks = [state.locks.drawer.open, state.locks.hornBox.open,
+    state.locks.rings.open || ringsCorrect(state)];
   if (p.w >= 560) text(ctx, 'LOCKS', 640 - 178, y + 1, 13, '#cbb98a', 'right', 700, 'Verdana, sans-serif');
   locks.forEach((open, i) => {
     const cx = 640 - 158 + i * 30;
@@ -547,15 +549,17 @@ function drawDial(ctx, state) {
       ['mirror aligned', state.mirror.aligned],
     ];
     // final-sequence checklist as one row under the dial: rings, oil, light
+    // Spacing keeps the last label ("mirror aligned") inside the panel
+    // (right edge 950) with clear padding.
     steps.forEach(([label, done], i) => {
-      const cx = 404 + i * 152;
+      const cx = 380 + i * 138;
       const ry = 528;
       ctx.fillStyle = done ? PALETTE.green : '#5a4632';
       ctx.beginPath(); ctx.arc(cx, ry, 11, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(cx, ry, 11, 0, Math.PI * 2); ctx.stroke();
       text(ctx, done ? '✓' : String(i + 1), cx, ry + 1, 12.5, '#ffffff', 'center', 700, 'Verdana, sans-serif');
-      text(ctx, label, cx + 18, ry, 16.5, done ? '#ffd982' : '#cbb98a', 'left', 700);
+      text(ctx, label, cx + 18, ry, 15.5, done ? '#ffd982' : '#cbb98a', 'left', 700);
     });
   }
 }

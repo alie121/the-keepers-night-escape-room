@@ -401,7 +401,8 @@ function drawHatchAndChain(ctx, state) {
   ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 3.4;
   ctx.beginPath(); ctx.moveTo(762 + sway, 452); ctx.quadraticCurveTo(736, 462, 722, 478); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(728, 470, 6, 9, 0.7, 0, Math.PI * 2); ctx.stroke();
-  plaque(ctx, 716, 326, 'PULL', 14);
+  // Right of the mirror beam's path, beside the chain it names.
+  plaque(ctx, 736, 326, 'PULL', 14);
 }
 
 function drawDesk(ctx, state) {
@@ -526,12 +527,13 @@ function drawHornBox(ctx, state) {
   }
   if (lock.open) {
     // door swung aside: dark interior, signal card inside until taken
-    fillRR(ctx, 952, 356, 168, 220, 6, '#16262a', '#0c171a', 3);
+    fillRR(ctx, 952, 356, 168, 220, 6, '#3d5c62', '#22383b', 3);
     if (!state.opened.hornBox) drawItemIcon(ctx, 'signalCard', 1036, 452, 2.1);
     ctx.save();
     ctx.translate(952, 356);
     ctx.transform(0.32, 0.06, 0, 1, 0, 0);
-    fillRR(ctx, -168, 0, 168, 220, 6, '#55787c', '#22383b', 3);
+    fillRR(ctx, -168, 0, 168, 220, 6, '#6f9aa0', '#22383b', 3);
+    fillRR(ctx, -150, 18, 132, 184, 6, null, 'rgba(34,56,59,0.65)', 3);
     ctx.restore();
   } else if (!lock.coverOpen && state.shotName !== 'cover') {
     // The keypad itself stays visible behind its locked cover: buttons and
@@ -704,7 +706,11 @@ function drawPedestal(ctx, state) {
     ctx.beginPath(); ctx.arc(640, 512, 88 * f, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff6d8';
     ctx.beginPath(); ctx.ellipse(640, 506, 11 * f, 20 * f, 0, 0, Math.PI * 2); ctx.fill();
-    plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : state.mirror.aligned ? 'ALIGNED · PULL CHAIN' : 'BEACON LIT · ALIGN MIRROR', 15);
+    // No second aligned/pull-chain label here: the mirror plaque and the
+    // objective already say it, and the beam would cross this spot.
+    // Parked left of the beam line when aligned so it never crosses the text.
+    plaque(ctx, state.mirror.aligned ? 548 : 640, 368,
+      state.locks.rings.open ? 'LOCK 3 · OPEN' : ringsCorrect(state) ? 'LOCK 3 · SOLVED' : 'BEACON LIT', 15);
   } else {
     plaque(ctx, 640, 368, state.locks.rings.open ? 'LOCK 3 · OPEN' : ringsCorrect(state) ? 'LOCK 3 · SOLVED' : 'LOCK 3 · HATCH RINGS', 16);
   }
@@ -834,7 +840,11 @@ function drawMirror(ctx, state) {
   ctx.beginPath(); ctx.moveTo(-22, -2); ctx.lineTo(20, -2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-22, 4); ctx.lineTo(12, 4); ctx.stroke();
   ctx.restore();
-  plaque(ctx, x, y + 88, state.mirror.aligned ? 'MIRROR · ALIGNED' : 'MIRROR', 13);
+  // When aligned the reflected beam runs from the mirror to the sensor
+  // plate through (675, 300); park the wider plaque left of that line so
+  // the beam never crosses its text.
+  plaque(ctx, state.mirror.aligned ? x - 112 : x, y + 88,
+    state.mirror.aligned ? 'MIRROR · ALIGNED' : 'MIRROR', 13);
 }
 
 // The hanging lamp's beam: lamp -> mirror -> wherever the tilt throws it.
@@ -991,21 +1001,23 @@ function drawBanner(ctx, state) {
   // column) | OIL | TIDE | lock pips. The night seed lives in the journal
   // header only, never on the top bar.
   text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
-  if (state.mode !== 'win') {
-    ctx.font = "700 15.5px Verdana, sans-serif";
-    let objective = `Objective: ${objectiveShort(state)}`;
-    while (objective.length > 4 && ctx.measureText(objective).width > 322) {
-      objective = objective.slice(0, -2).trimEnd() + '…';
-    }
-    text(ctx, objective, 362, 29, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
+  // Shown in every mode, win included ("Objective: Signal out").
+  ctx.font = "700 15.5px Verdana, sans-serif";
+  let objective = `Objective: ${objectiveShort(state)}`;
+  while (objective.length > 4 && ctx.measureText(objective).width > 322) {
+    objective = objective.slice(0, -2).trimEnd() + '…';
   }
+  text(ctx, objective, 362, 29, 15.5, '#ffd982', 'left', 700, 'Verdana, sans-serif');
   ctx.strokeStyle = 'rgba(201,151,63,0.45)'; ctx.lineWidth = 1.6;
   for (const dx of [344, 692, 1030]) { ctx.beginPath(); ctx.moveTo(dx, 9); ctx.lineTo(dx, 47); ctx.stroke(); }
   drawGauge(ctx, 702, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
   drawGauge(ctx, 862, 'TIDE', state.tide, '#5aa7c9',
     `${Math.round(state.tide)}% ${tideWord(state.tide)}`);
-  const locks = [state.locks.drawer.open, state.locks.hornBox.open, state.locks.rings.open];
+  // Lock 3's pip ticks the moment the rings are correctly set (and
+  // unticks if they are turned away again), not only at the chain pull.
+  const locks = [state.locks.drawer.open, state.locks.hornBox.open,
+    state.locks.rings.open || ringsCorrect(state)];
   locks.forEach((open, i) => {
     const cx = 1084 + i * 52;
     ctx.fillStyle = open ? PALETTE.green : '#5a4632';
