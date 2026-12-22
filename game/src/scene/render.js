@@ -10,7 +10,6 @@ import { stormPhase, tideWord } from '../systems/tideStorm.js';
 import { objectiveShort } from '../systems/objectives.js';
 import { hornSchedule, hornSounding } from '../systems/fogHorn.js';
 import { catMood } from '../systems/cat.js';
-import { drawKeeper } from './keeper.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -34,7 +33,6 @@ export function render(ctx, state) {
   drawLamp(ctx, state);
   drawHornPulses(ctx, state);
   drawLightMask(ctx, state);
-  drawKeeper(ctx, state);
   drawHighlights(ctx, state);
   ctx.restore();
   drawBanner(ctx, state);

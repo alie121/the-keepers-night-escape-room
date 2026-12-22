@@ -22,7 +22,6 @@ import { chainBlocker } from './systems/objectives.js';
 import { hornCooldownLeft } from './systems/fogHorn.js';
 import { DEFAULT_SEED, nextSeed, numberWord } from './systems/seededCodes.js';
 import { catLine } from './systems/cat.js';
-import { keeperLine } from './scene/keeper.js';
 import { recordMedals } from './systems/medals.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
@@ -203,13 +202,6 @@ function interact(spot) {
       recordMedals(state);
       say(state, catLine(clicks));
       if (clicks % 3 === 2) sfx.purr(); else sfx.meow();
-      break;
-    }
-    case 'keeper': {
-      const clicks = state.keeperClicks;
-      state.keeperClicks += 1;
-      say(state, keeperLine(clicks));
-      sfx.click();
       break;
     }
     case 'lamp': inspect('lamp'); break;
@@ -474,7 +466,7 @@ function stageShot(name) {
     state.locks.drawer.open = true;
     state.locks.drawer.digits = [...state.codes.drawer];
     state.swing.drawer = 1;
-    say(state, 'Ansel lifts his lantern. Old Bell is next.');
+    say(state, 'The drawer is open. Old Bell is next.');
   } else if (name === 'tide') {
     state.oil = 61;
     state.tide = 22;

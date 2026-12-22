@@ -46,7 +46,6 @@ export function createState(seed = DEFAULT_SEED, session = null) {
     focusIndex: -1,            // keyboard focus over hotspots, -1 = none
     shakeUntil: 0,             // wrong-code shake deadline (elapsedMs)
     swing: {},                 // hotspot id -> 0..1 door/drawer swing progress
-    keeperClicks: 0,           // rotating Ansel lines
     condensation: 0,           // window mist wiped away, 0..1; reveals Ansel's writing
     lastProgressMs: 0,         // elapsedMs of last progress; Moth sleeps when idle
     win: false,

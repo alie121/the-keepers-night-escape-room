@@ -16,9 +16,7 @@ export const HOTSPOTS = [
   { id: 'scheduleCard', name: 'Schedule card', polygon: rect(820, 300, 104, 140), actions: ['examine'], state: 'closed' },
   { id: 'hornBox', name: 'Fog-horn box', polygon: rect(936, 150, 200, 490), lockId: 'hornBox', actions: ['examine', 'use', 'open'], state: 'locked' },
   { id: 'door', name: 'Jammed door', polygon: rect(1192, 110, 80, 530), actions: ['examine'], state: 'locked' },
-  // Ansel himself, foreground right; after the door so he wins its clicks
-  { id: 'keeper', name: 'Ansel the keeper', polygon: rect(1148, 296, 132, 352), actions: ['examine'], state: 'open' },
-  // after the keeper record so the small key wins hit-testing beside his hat
+  // after the door record so the small key wins hit-testing on the door face
   { id: 'rustyKey', name: 'Rusty key', polygon: rect(1206, 202, 60, 76), actions: ['take'], state: 'closed' },
   { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
