@@ -222,9 +222,9 @@ function drawWallProps(ctx, state) {
   const needle = Math.PI * 0.75 + (0.22 - stormPhase(state, state.gustStrength) * 0.18) * Math.PI * 1.5 + Math.sin(state.frame * 0.05) * 0.012 * (1 + state.gustStrength * 4);
   ctx.strokeStyle = PALETTE.red; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(needle) * 27, by + Math.sin(needle) * 27); ctx.stroke();
-  // Measured in Chrome: 11.5px at by+20 left 1.0px to the r=33 rim;
-  // 10px at by+17 (36.5px wide) leaves 5.5px clear space.
-  text(ctx, 'STORM', bx, by + 17, 10, PALETTE.ink, 'center', 700);
+  // 10px at by+13 keeps the word clear of the r=33 rim (measured on the
+  // full-resolution cover; at by+17 the corner clearance was under 4px).
+  text(ctx, 'STORM', bx, by + 13, 10, PALETTE.ink, 'center', 700);
   // framed sketch of the lighthouse, under the wall clock
   fillRR(ctx, 812, 216, 98, 80, 4, '#4c2f16', '#2c1a0a', 3);
   paperSheet(ctx, 820, 223, 82, 66);
