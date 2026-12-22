@@ -895,7 +895,7 @@ function drawLensTray(ctx, state) {
     }
   });
   if (state.lenses.drag) drawLens(state.lenses.drag.colour, state.lenses.drag.x, state.lenses.drag.y);
-  plaque(ctx, x + w / 2, y - 14, state.lenses.sorted ? 'LENSES · SET' : 'LENSES', 12.5);
+  plaque(ctx, x + w / 2, y - 36, state.lenses.sorted ? 'LENSES · SET' : 'LENSES', 14);
 }
 
 // Four breaker toggles under the barometer, labelled Night 1-4.
