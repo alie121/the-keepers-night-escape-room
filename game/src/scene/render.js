@@ -844,7 +844,7 @@ function drawMirror(ctx, state) {
   // When aligned the reflected beam runs from the mirror to the sensor
   // plate through (675, 300); park the wider plaque left of that line so
   // the beam never crosses its text.
-  plaque(ctx, state.mirror.aligned ? x - 112 : x, y + 88,
+  plaque(ctx, state.mirror.aligned ? x - 112 : x, y + 72,
     state.mirror.aligned ? 'MIRROR · ALIGNED' : 'MIRROR', 13);
 }
 
