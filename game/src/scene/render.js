@@ -268,7 +268,7 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
   rows.forEach((row, i) => {
     const ry = y + h * 0.24 + i * rowH;
     if (i === ticked) {
-      ctx.fillStyle = closeUp ? 'rgba(201,151,63,0.30)' : 'rgba(201,151,63,0.16)';
+      ctx.fillStyle = closeUp ? 'rgba(201,151,63,0.30)' : 'rgba(201,151,63,0.34)';
       ctx.fillRect(x + pad * 0.5, ry - rowH * 0.42, w - pad, rowH * 0.86);
     }
     ctx.strokeStyle = 'rgba(107,82,48,0.45)';
@@ -280,13 +280,13 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
     });
     if (i === ticked) {
       // the faint pencil tick, low-contrast in the room, plain in close-up
-      ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(120,90,50,${0.55 * tickVisibility})`;
-      ctx.lineWidth = closeUp ? 4 : 2.4;
+      ctx.strokeStyle = closeUp ? '#8a6420' : `rgba(122,75,18,${0.55 + 0.45 * tickVisibility})`;
+      ctx.lineWidth = closeUp ? 4 : 3.4;
       ctx.lineCap = 'round';
-      const tx = x + w - pad - (closeUp ? 34 : 20);
+      const tx = x + w - pad - (closeUp ? 34 : 24);
       ctx.beginPath();
-      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 7), ry + (closeUp ? 11 : 7));
-      ctx.lineTo(tx + (closeUp ? 26 : 16), ry - (closeUp ? 13 : 8));
+      ctx.moveTo(tx, ry + 2); ctx.lineTo(tx + (closeUp ? 11 : 8), ry + (closeUp ? 11 : 8));
+      ctx.lineTo(tx + (closeUp ? 26 : 20), ry - (closeUp ? 13 : 10));
       ctx.stroke();
       ctx.lineCap = 'butt';
     }
@@ -407,7 +407,7 @@ function drawDesk(ctx, state) {
     ctx.beginPath(); ctx.moveTo(14, -6 + i * 11); ctx.lineTo(76 - seeded(i + 9) * 22, -6 + i * 11); ctx.stroke();
   }
   ctx.restore();
-  plaque(ctx, 326, 320, 'LOGBOOK', 14);
+  plaque(ctx, 342, 326, 'LOGBOOK', 14);
   // stacked papers + ink pot + quill, right of the logbook
   ctx.save();
   ctx.translate(338, 378);
