@@ -830,7 +830,7 @@ function wrapLines(ctx, str, maxWidth) {
   return lines.slice(0, 3);
 }
 
-export const SLOT = { x: 196, y: 656, size: 56, gap: 10 };
+export const SLOT = { x: 196, y: 664, size: 50, gap: 16 };
 export const JOURNAL_BTN = { x: 730, y: 662, w: 118, h: 44 };
 export const HINT_BTN = { x: 1176, y: 662, w: 80, h: 44 };
 
@@ -848,11 +848,12 @@ function drawInventoryBar(ctx, state) {
     const x = SLOT.x + i * (SLOT.size + SLOT.gap);
     const itemId = state.inventory[i];
     const selected = itemId && itemId === state.selectedItem;
+    // slot number in the strip above the slot, outside the icon area
+    text(ctx, String(i + 1), x + SLOT.size / 2, SLOT.y - 7, 12, 'rgba(232,217,174,0.85)', 'center', 700, 'Verdana, sans-serif');
     fillRR(ctx, x, SLOT.y, SLOT.size, SLOT.size, 9,
       selected ? '#5a4218' : 'rgba(247,236,210,0.09)',
       selected ? '#ffd982' : 'rgba(201,151,63,0.55)', selected ? 3 : 1.8);
-    text(ctx, String(i + 1), x + 11, SLOT.y + 12, 12, 'rgba(232,217,174,0.75)', 'center', 700, 'Verdana, sans-serif');
-    if (itemId) drawItemIcon(ctx, itemId, x + SLOT.size / 2, SLOT.y + SLOT.size / 2 + 2, 1);
+    if (itemId) drawItemIcon(ctx, itemId, x + SLOT.size / 2, SLOT.y + SLOT.size / 2 + 1, 0.92);
   }
   // Right zone of the strip: the current message while it is fresh, else the
   // selected item's name and blurb. Nothing here sits over the room.
