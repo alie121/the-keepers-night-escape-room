@@ -277,7 +277,8 @@ function drawWallProps(ctx, state) {
 export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, codes) {
   paperSheet(ctx, x, y, w, h, closeUp ? 0 : -0.012);
   const pad = w * 0.09;
-  text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 19, PALETTE.ink, 'center', 700);
+  // Room-size heading sits 6px left of centre so its final S clears the pin.
+  text(ctx, 'HALDEN TIDES', x + w / 2 - (closeUp ? 0 : 6), y + h * 0.09, closeUp ? 30 : 19, PALETTE.ink, 'center', 700);
   text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 14, '#54401f', 'center', 400);
   // Rows are dealt by the night seed; the ticked row states the dial code.
   const rows = codes.tideRows.map(([tide, hour], i) => [`Night ${i + 1}`, `Tide ${tide}`, `Hour ${hour}`]);
@@ -321,7 +322,7 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
   });
   // pin
   ctx.fillStyle = PALETTE.red;
-  ctx.beginPath(); ctx.arc(x + w - (closeUp ? 20 : 13), y + (closeUp ? 18 : 12), closeUp ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w - (closeUp ? 22 : 14), y + (closeUp ? 20 : 14), closeUp ? 7 : 5, 0, Math.PI * 2); ctx.fill();
 }
 
 export function drawScheduleCard(ctx, x, y, w, h, closeUp, codes) {
