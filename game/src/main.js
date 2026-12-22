@@ -26,6 +26,7 @@ import { recordMedals } from './systems/medals.js';
 import { rotateMirror, lockMirror } from './puzzles/mirror.js';
 import { holdValve, releaseValve, stepValve } from './puzzles/valve.js';
 import { lensAt, dropLens } from './puzzles/lensTray.js';
+import { toggleBreaker, breakerAt } from './puzzles/breakers.js';
 
 assertChainSolvable(); // fail loudly if any clue or the win state is unreachable
 
@@ -234,6 +235,12 @@ function interact(spot) {
         sfx.click();
       }
       break;
+    case 'breakers':
+      say(state, state.breakers.set
+        ? 'Up, down, up, up. The lamp burns brighter for it.'
+        : 'Four breakers, Night 1 to 4. The tide chart foot carries the pattern.');
+      sfx.click();
+      break;
     case 'lensTray':
       say(state, state.lenses.sorted
         ? 'Red, white, green — as Old Bell rings them.'
@@ -427,6 +434,19 @@ function onPointer(x, y) {
     return;
   }
   const spot = hotspotAt(x, y);
+  if (spot && spot.id === 'breakers' && !state.selectedItem) {
+    const index = breakerAt(x, y);
+    if (index >= 0) {
+      const wasSet = state.breakers.set;
+      const nowSet = toggleBreaker(state, index);
+      sfx.dialDetent();
+      if (nowSet && !wasSet) {
+        say(state, 'The breakers match the chart dots. The lamp flickers brighter.');
+        sfx.unlock();
+      }
+      return;
+    }
+  }
   if (!state.selectedItem && !state.lenses.sorted) {
     const lens = lensAt(state, x, y);
     if (lens) {

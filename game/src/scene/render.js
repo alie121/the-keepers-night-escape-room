@@ -13,6 +13,7 @@ import { catMood } from '../systems/cat.js';
 import { MIRROR_CENTRE, SENSOR_PLATE, beamOnPlate, beamTarget } from '../puzzles/mirror.js';
 import { VALVE_BAND, VALVE_GAUGE, VALVE_LEVER } from '../puzzles/valve.js';
 import { LENS_COLOURS, LENS_TRAY, LENS_HOME_Y, LENS_SLOT_Y, LENS_SLOT_X, LENS_RADIUS } from '../puzzles/lensTray.js';
+import { BREAKER_PATTERN, BREAKER_PANEL, BREAKER_X, BREAKER_Y } from '../puzzles/breakers.js';
 
 const RING_COLOURS = [PALETTE.red, PALETTE.white, PALETTE.green];
 
@@ -223,34 +224,24 @@ function drawWallProps(ctx, state) {
   // Measured in Chrome: 11.5px at by+20 left 1.0px to the r=33 rim;
   // 10px at by+17 (36.5px wide) leaves 5.5px clear space.
   text(ctx, 'STORM', bx, by + 17, 10, PALETTE.ink, 'center', 700);
-  // framed sketch of the lighthouse
-  fillRR(ctx, 262, 208, 98, 104, 4, '#4c2f16', '#2c1a0a', 3);
-  paperSheet(ctx, 270, 216, 82, 88);
+  // framed sketch of the lighthouse, under the wall clock
+  fillRR(ctx, 812, 216, 98, 80, 4, '#4c2f16', '#2c1a0a', 3);
+  paperSheet(ctx, 820, 223, 82, 66);
   [PALETTE.red, PALETTE.white, PALETTE.green].forEach((colour, i) => {
-    const top = 238 + i * 18;
+    const top = 240 + i * 14;
     ctx.fillStyle = colour;
     ctx.beginPath();
-    ctx.moveTo(303 - i * 2.4, top); ctx.lineTo(319 + i * 2.4, top);
-    ctx.lineTo(321.4 + i * 2.4, top + 18); ctx.lineTo(300.6 - i * 2.4, top + 18);
+    ctx.moveTo(853 - i * 2, top); ctx.lineTo(869 + i * 2, top);
+    ctx.lineTo(871 + i * 2, top + 14); ctx.lineTo(851 - i * 2, top + 14);
     ctx.closePath(); ctx.fill();
   });
-  ctx.strokeStyle = '#3c4a55'; ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#3c4a55'; ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(296, 292); ctx.lineTo(303, 238); ctx.lineTo(319, 238); ctx.lineTo(326, 292); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(300, 256); ctx.lineTo(322, 256); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(298, 274); ctx.lineTo(324, 274); ctx.stroke();
-  fillRR(ctx, 301, 226, 20, 13, 2, '#3c4a55');
-  ctx.beginPath(); ctx.moveTo(299, 226); ctx.lineTo(311, 216); ctx.lineTo(323, 226); ctx.closePath();
+  ctx.moveTo(848, 282); ctx.lineTo(853, 240); ctx.lineTo(869, 240); ctx.lineTo(874, 282); ctx.stroke();
+  fillRR(ctx, 853, 230, 16, 10, 2, '#3c4a55');
+  ctx.beginPath(); ctx.moveTo(851, 230); ctx.lineTo(861, 222); ctx.lineTo(871, 230); ctx.closePath();
   ctx.fillStyle = '#3c4a55'; ctx.fill();
-  ctx.strokeStyle = 'rgba(60,74,85,0.6)'; ctx.lineWidth = 1.6;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(278, 296 + i * 0);
-    ctx.quadraticCurveTo(292, 290, 306, 296);
-    ctx.quadraticCurveTo(320, 302, 334, 296);
-    ctx.stroke();
-    break;
-  }
+  drawBreakers(ctx, state);
   // wall clock, stopped near midnight, second hand crawling
   const cx = 854, cy = 152;
   ctx.fillStyle = '#4c2f16';
@@ -290,7 +281,7 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
   // Rows are dealt by the night seed; the ticked row states the dial code.
   const rows = codes.tideRows.map(([tide, hour], i) => [`Night ${i + 1}`, `Tide ${tide}`, `Hour ${hour}`]);
   const ticked = codes.drawer[0] - 1;
-  const rowH = (h * 0.74) / rows.length;
+  const rowH = (h * 0.66) / rows.length;
   rows.forEach((row, i) => {
     const ry = y + h * 0.24 + i * rowH;
     if (i === ticked) {
@@ -316,6 +307,16 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
       ctx.stroke();
       ctx.lineCap = 'butt';
     }
+  });
+  // breaker pattern at the chart's foot: filled dot = switch up, hollow = down
+  const dotsY = y + h * 0.918;
+  text(ctx, 'breakers', x + pad, dotsY, closeUp ? 16 : 11.5, '#54401f', 'left', 700);
+  BREAKER_PATTERN.forEach((up, i) => {
+    const cx = x + w * 0.52 + i * (closeUp ? 34 : 21);
+    ctx.beginPath(); ctx.arc(cx, dotsY, closeUp ? 9 : 6, 0, Math.PI * 2);
+    if (up) { ctx.fillStyle = '#33240f'; ctx.fill(); }
+    ctx.strokeStyle = '#33240f'; ctx.lineWidth = closeUp ? 2.6 : 1.8; ctx.stroke();
+    text(ctx, String(i + 1), cx, dotsY + (closeUp ? 22 : 15), closeUp ? 13 : 9.5, '#54401f', 'center', 700, 'Verdana, sans-serif');
   });
   // pin
   ctx.fillStyle = PALETTE.red;
@@ -885,6 +886,21 @@ function drawLensTray(ctx, state) {
   plaque(ctx, x + w / 2, y - 14, state.lenses.sorted ? 'LENSES · SET' : 'LENSES', 12.5);
 }
 
+// Four breaker toggles under the barometer, labelled Night 1-4.
+function drawBreakers(ctx, state) {
+  const { x, y, w, h } = BREAKER_PANEL;
+  fillRR(ctx, x, y, w, h, 6, '#2c3a3c', '#16262a', 2.6);
+  text(ctx, state.breakers.set ? 'BREAKERS · SET' : 'BREAKERS', x + w / 2, y + 16, 12,
+    state.breakers.set ? '#ffd982' : '#cbb98a', 'center', 700, 'Verdana, sans-serif');
+  BREAKER_X.forEach((cx, i) => {
+    const up = state.breakers.toggles[i];
+    fillRR(ctx, cx - 8, BREAKER_Y - 26, 16, 52, 5, '#16262a', 'rgba(201,151,63,0.65)', 1.6);
+    const knobY = up ? BREAKER_Y - 15 : BREAKER_Y + 15;
+    fillRR(ctx, cx - 6, knobY - 9, 12, 18, 4, up ? PALETTE.green : '#8a7a5c', '#2c1a0a', 1.6);
+    text(ctx, `N${i + 1}`, cx, BREAKER_Y + 40, 11.5, '#cbb98a', 'center', 700, 'Verdana, sans-serif');
+  });
+}
+
 function drawLamp(ctx, state) {
   const cx = 590;
   ctx.strokeStyle = '#2c1a0a'; ctx.lineWidth = 4.5;
@@ -928,7 +944,7 @@ function drawLightMask(ctx, state) {
   ctx.closePath(); ctx.fill();
   // warm pool of lamplight; edges fall off but the playfield stays readable
   const glow = ctx.createRadialGradient(590, 190, 60, 590, 230, (430 + 330 * level) * f);
-  glow.addColorStop(0, `rgba(255,196,96,${0.44 * level})`);
+  glow.addColorStop(0, `rgba(255,196,96,${(state.breakers.set ? 0.58 : 0.44) * level})`);
   glow.addColorStop(0.45, `rgba(255,176,80,${0.10 * level})`);
   glow.addColorStop(1, `rgba(10,14,24,${0.52 + (1 - level) * 0.3})`);
   ctx.fillStyle = glow;

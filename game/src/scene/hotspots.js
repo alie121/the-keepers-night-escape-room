@@ -8,7 +8,7 @@ function rect(x, y, w, h) {
 export const HOTSPOTS = [
   { id: 'tideChart', name: 'Tide chart', polygon: rect(58, 92, 180, 208), actions: ['examine'], state: 'closed' },
   { id: 'barometer', name: 'Barometer', polygon: rect(262, 96, 76, 96), actions: ['examine'], state: 'closed' },
-  { id: 'sketch', name: 'Framed sketch', polygon: rect(262, 208, 98, 104), actions: ['examine'], state: 'closed' },
+  { id: 'sketch', name: 'Framed sketch', polygon: rect(812, 216, 98, 80), actions: ['examine'], state: 'closed' },
   { id: 'window', name: 'Storm window', polygon: rect(386, 88, 154, 252), actions: ['examine', 'wipe'], state: 'closed' },
   { id: 'lamp', name: 'Oil lamp', polygon: rect(548, 64, 84, 128), actions: ['examine'], state: 'open' },
   { id: 'chain', name: 'Hatch chain', polygon: rect(748, 92, 44, 330), lockId: 'rings', actions: ['use'], state: 'locked' },
@@ -26,6 +26,7 @@ export const HOTSPOTS = [
   { id: 'mirror', name: 'Brass mirror', polygon: rect(664, 164, 74, 104), actions: ['examine', 'use'], state: 'closed' },
   { id: 'valve', name: 'Pressure valve', polygon: rect(812, 562, 104, 80), actions: ['use'], state: 'closed' },
   { id: 'lensTray', name: 'Lens tray', polygon: rect(400, 430, 132, 82), actions: ['use'], state: 'closed' },
+  { id: 'breakers', name: 'Breaker switches', polygon: rect(254, 200, 108, 104), actions: ['use'], state: 'closed' },
 ];
 
 export function hotspotById(id) {
