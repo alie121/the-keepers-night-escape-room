@@ -539,7 +539,7 @@ export function drawKeypad(ctx, x, y, w, h, entry, scale = 1) {
   fillRR(ctx, x, y, w, h, 8, '#22383b', '#101d1f', 3);
   const pad = 10 * scale + 4;
   fillRR(ctx, x + pad, y + pad, w - pad * 2, 34 * scale + 8, 5, '#cfe3c8', '#101d1f', 2);
-  const shown = (entry + '···').slice(0, 3).split('').join(' ');
+  const shown = (entry + '___').slice(0, 3).split('').join(' ');
   text(ctx, shown, x + w / 2, y + pad + (34 * scale + 8) / 2 + 1, 26 * scale + 6, '#1d3320', 'center', 700, 'Verdana, sans-serif');
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'E'];
   const kw = (w - pad * 2 - 12) / 3;
