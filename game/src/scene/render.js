@@ -569,11 +569,12 @@ function drawDoor(ctx, state) {
   ctx.beginPath(); ctx.ellipse(1228 - seep * 46, 642, 30 + seep * 74, 5 + seep * 9, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = `rgba(160,205,225,${0.25 + seep * 0.45})`;
   ctx.fillRect(1194, 636 - seep * 14, 78, 3 + seep * 5);
-  // rusty key on its hook (the red herring), until taken
+  // rusty key on its hook by the door (the red herring), until taken;
+  // hung fully on the door so it never straddles the cabinet edge
   if (!state.opened.rustyKey) {
     ctx.strokeStyle = '#454e55'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(1168, 330); ctx.quadraticCurveTo(1168, 348, 1158, 350); ctx.stroke();
-    drawItemIcon(ctx, 'rustyKey', 1164, 370, 1.45);
+    ctx.beginPath(); ctx.moveTo(1228, 238); ctx.quadraticCurveTo(1228, 256, 1218, 258); ctx.stroke();
+    drawItemIcon(ctx, 'rustyKey', 1228, 280, 1.45);
   }
 }
 

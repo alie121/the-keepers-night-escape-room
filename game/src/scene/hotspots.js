@@ -15,8 +15,9 @@ export const HOTSPOTS = [
   { id: 'clock', name: 'Wall clock', polygon: rect(812, 104, 84, 104), actions: ['examine'], state: 'closed' },
   { id: 'scheduleCard', name: 'Schedule card', polygon: rect(820, 300, 104, 140), actions: ['examine'], state: 'closed' },
   { id: 'hornBox', name: 'Fog-horn box', polygon: rect(936, 150, 200, 490), lockId: 'hornBox', actions: ['examine', 'use', 'open'], state: 'locked' },
-  { id: 'rustyKey', name: 'Rusty key', polygon: rect(1148, 330, 40, 64), actions: ['take'], state: 'closed' },
   { id: 'door', name: 'Jammed door', polygon: rect(1192, 110, 80, 530), actions: ['examine'], state: 'locked' },
+  // after the door record so the small key wins hit-testing on the door face
+  { id: 'rustyKey', name: 'Rusty key', polygon: rect(1198, 240, 68, 68), actions: ['take'], state: 'closed' },
   { id: 'logbook', name: 'Logbook', polygon: rect(96, 340, 186, 66), actions: ['examine'], state: 'open' },
   { id: 'drawer', name: 'Desk drawer', polygon: rect(64, 462, 252, 128), lockId: 'drawer', actions: ['examine', 'open'], state: 'locked' },
   { id: 'rings', name: 'Hatch ring dial', polygon: rect(500, 408, 280, 232), lockId: 'rings', actions: ['examine', 'use'], state: 'locked' },
