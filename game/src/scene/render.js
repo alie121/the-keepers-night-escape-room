@@ -261,8 +261,8 @@ function drawWallProps(ctx, state) {
 export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, codes) {
   paperSheet(ctx, x, y, w, h, closeUp ? 0 : -0.012);
   const pad = w * 0.09;
-  text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 17, PALETTE.ink, 'center', 700);
-  text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 13, '#6b5230', 'center', 400);
+  text(ctx, 'HALDEN TIDES', x + w / 2, y + h * 0.09, closeUp ? 30 : 19, PALETTE.ink, 'center', 700);
+  text(ctx, 'night · tide · hour', x + w / 2, y + h * 0.165, closeUp ? 19 : 14, '#54401f', 'center', 400);
   // Rows are dealt by the night seed; the ticked row states the dial code.
   const rows = codes.tideRows.map(([tide, hour], i) => [`Night ${i + 1}`, `Tide ${tide}`, `Hour ${hour}`]);
   const ticked = codes.drawer[0] - 1;
@@ -277,8 +277,8 @@ export function drawTideChart(ctx, x, y, w, h, closeUp, tickVisibility = 1, code
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x + pad, ry + rowH * 0.44); ctx.lineTo(x + w - pad, ry + rowH * 0.44); ctx.stroke();
     row.forEach((cell, j) => {
-      text(ctx, cell, x + pad + (j * (w - pad * 2)) / 3 + 2, ry, closeUp ? 21 : 13.5,
-        i === ticked ? '#7a4b12' : '#4a3a22', 'left', i === ticked ? 700 : 400);
+      text(ctx, cell, x + pad + (j * (w - pad * 2)) / 3 + 2, ry, closeUp ? 21 : 14.5,
+        i === ticked ? '#6e3f08' : '#33240f', 'left', i === ticked ? 700 : 400);
     });
     if (i === ticked) {
       // the faint pencil tick, low-contrast in the room, plain in close-up
