@@ -758,7 +758,6 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(0, 54, 1280, 2);
   text(ctx, "THE KEEPER'S NIGHT", 22, 29, 24, '#f7ecd2', 'left', 700);
-  text(ctx, '3 LOCKS · 9 CLUES · 16 HOTSPOTS · 7 SYSTEMS', 292, 30, 13.5, '#e3b65c', 'left', 700, 'Verdana, sans-serif');
   drawGauge(ctx, 652, 'OIL', state.oil,
     state.oil <= OIL_LOW ? '#e05a3a' : '#e3b65c', `${Math.round(state.oil)}%`);
   drawGauge(ctx, 796, 'TIDE', state.tide, '#5aa7c9',
